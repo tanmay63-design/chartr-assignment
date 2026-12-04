@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RouteWorks · Fleet Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app collapsed" id="app">
+
+  <!-- ============ TOP BAR (full width) ============ -->
+  <header class="topbar">
+
+    <div class="title">
+      <span class="title-ic"><svg viewBox="0 0 24 24"><path d="M8 6v6M15 6v6M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><circle cx="16" cy="18" r="2"/></svg></span>
+      <h1>Fleet Studio</h1>
+    </div>
+
+    <!-- Plan -->
+    <div class="dd" data-dd="plan">
+      <button type="button" class="btn dd-trigger" aria-haspopup="menu" aria-expanded="false">
+        <span class="cap">Plan</span>
+        <span class="val trunc" id="planLabel">Nehru Place Part 1 · 50K · all e-bus</span>
+        <svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="menu" role="menu" style="width:360px">
+        <div class="menu-head">Saved plans</div>
+        <div id="planList"></div>
+        <div class="menu-sep"></div>
+        <button type="button" class="mi mi-link"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New plan</button>
+      </div>
+    </div>
+
+    <!-- Working copy -->
+    <div class="dd" data-dd="copy">
+      <button type="button" class="btn dd-trigger" aria-haspopup="menu" aria-expanded="false">
+        <span class="dirty-dot" id="copyDot"></span>
+        <span class="val" id="copyLabel">Working copy</span>
+        <span class="pill-edited" id="copyPill">edited</span>
+        <svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="menu" role="menu" style="width:300px">
+        <div class="menu-head">Versions</div>
+        <div id="copyList"></div>
+      </div>
+    </div>
+
+    <span class="vsep" aria-hidden="true"></span>
+
+    <!-- Views -->
+    <div class="dd" data-dd="view">
+      <button type="button" class="btn btn-blue dd-trigger" aria-haspopup="menu" aria-expanded="false">
+        <span id="viewIcon" class="view-ic"></span>
+        <span class="val" id="viewLabel">Buses</span>
+        <svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="menu" role="menu" style="width:320px">
+        <div class="menu-head">Views</div>
+        <div id="viewList"></div>
+      </div>
+    </div>
+
+    <div class="right">
+      <!-- More menu: opens on hover or click -->
+      <div class="dd more-dd" data-dd="more">
+        <button type="button" class="btn btn-icon hamburger dd-trigger" aria-haspopup="menu" aria-expanded="false" aria-label="More options" title="More">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="menu more-menu" role="menu">
+          <button type="button" class="mi"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span class="grow">Undo</span><kbd>Ctrl Z</kbd></button>
+          <button type="button" class="mi" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg><span class="grow">Redo</span><kbd>Ctrl Y</kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" class="mi"><svg viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg><span class="grow">Save</span><kbd>Ctrl S</kbd></button>
+          <button type="button" class="mi"><svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg><span class="grow">Compare</span><span class="hint">vs Saved v3</span></button>
+          <button type="button" class="mi"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span class="grow">Download GTFS</span><span class="hint">.zip</span></button>
+          <div class="menu-sep"></div>
+          <button type="button" class="mi set-mi" role="menuitemcheckbox" aria-checked="false"><svg viewBox="0 0 24 24"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/></svg><span class="grow">Breaks Settings</span><span class="on-tag">On</span></button>
+          <button type="button" class="mi set-mi" role="menuitemcheckbox" aria-checked="false"><svg viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span class="grow">Levers Settings</span><span class="on-tag">On</span></button>
+          <div class="menu-sep"></div>
+          <button type="button" class="mi mi-danger" id="discardBtn"><svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="grow">Discard changes</span></button>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Re-optimise
+        <span class="kept">1 kept</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="shell">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" aria-label="App navigation">
+    <div class="nav-group label">Planning</div>
+    <a href="#" class="nav-item" data-tip="Overview"><svg viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span class="label">Overview</span></a>
+    <a href="#" class="nav-item" data-tip="Demand Input"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="label">Demand Input</span></a>
+    <a href="#" class="nav-item" data-tip="Optimisation"><svg viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg><span class="label">Optimisation</span></a>
+    <a href="#" class="nav-item" data-tip="Results"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span class="label">Results</span></a>
+    <div class="nav-divider"></div>
+    <div class="nav-group label">Operations</div>
+    <a href="#" class="nav-item" data-tip="Journey Planner"><svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg><span class="label">Journey Planner</span></a>
+    <a href="#" class="nav-item active" aria-current="page" data-tip="Fleet Studio"><svg viewBox="0 0 24 24"><path d="M8 6v6M15 6v6M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg><span class="label">Fleet Studio</span></a>
+    <a href="#" class="nav-item" data-tip="Last Mile"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span class="label">Last Mile</span></a>
+    <div class="spacer"></div>
+    <div class="status" data-tip="Connected"><span class="dot"></span><span class="label">Connected</span></div>
+    <button type="button" class="nav-item collapse-btn" id="collapseBtn" aria-label="Expand sidebar" data-tip="Expand sidebar">
+      <svg viewBox="0 0 24 24" class="ic-close"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18M16 15l-3-3 3-3"/></svg>
+      <svg viewBox="0 0 24 24" class="ic-open"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18M14 9l3 3-3 3"/></svg>
+      <span class="label">Collapse</span>
+    </button>
+    <div class="brand">
+      <span class="brand-mark"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 6h18l-4 4H8z" fill="#2e5da8"/><path d="M6 12h12l-3 3H9z" fill="#1f3f7a"/><path d="M4 17h18l-4 4H8z" fill="#2e5da8"/></svg></span>
+      <span class="brand-text label"><span class="brand-name">Route<span>Works</span></span><span class="brand-by">by Chartr</span></span>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+
+    <div class="content" id="content">
+
+      <!-- ============ LIVE CLOCK / STATE STRIP ============ -->
+      <section class="strip" aria-label="Studio time and state">
+        <span class="s-now"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Now</span>
+        <span class="s-time" id="sTime" title="Demo time running at 60x">04:30</span>
+        <span class="grow"></span>
+        <div class="seg s-seg" id="clockSeg" role="group" aria-label="Clock">
+          <button type="button" data-mode="real" title="The real time in India">Real IST</button>
+          <button type="button" data-mode="demo" class="on" title="A demo time: type it and pick a speed, then choose Demo">Demo</button>
+        </div>
+        <input class="s-input" id="sInput" placeholder="HH:MM" aria-label="Demo time">
+        <select class="g-select" id="sSpeed" aria-label="Demo speed">
+          <option value="1">1x</option><option value="10">10x</option><option value="30">30x</option>
+          <option value="60" selected>60x</option><option value="120">120x</option>
+        </select>
+        <span class="s-sep" aria-hidden="true"></span>
+        <div class="seg s-seg" id="stateSeg" role="group" aria-label="Re-plan starting state">
+          <button type="button" class="on" title="Re-plan from the plan as it is, with any overrides you gave">Plan Mode</button>
+          <button type="button" title="Re-plan with bound buses starting from their live position and SOC">Live Mode</button>
+        </div>
+      </section>
+
+      <div class="work">
+
+      <!-- ============ GANTT ============ -->
+      <section class="gantt" id="gantt" aria-label="Bus days">
+        <div class="g-toolbar">
+          <span class="g-title">Bus days</span>
+          <span class="g-muted" id="gCount">40 buses</span>
+          <div class="g-radios" id="layerSeg" role="radiogroup" aria-label="Colour trips by">
+            <label><input type="radio" name="layer" value="route" checked>Route</label>
+            <label><input type="radio" name="layer" value="load">Load</label>
+            <label><input type="radio" name="layer" value="trip">Trip id</label>
+            <label><input type="radio" name="layer" value="traffic">Traffic</label>
+          </div>
+          <select class="g-select" id="groupSel" aria-label="Group">
+            <option value="none">No grouping</option>
+            <option value="route">By first route</option>
+            <option value="type">By bus type</option>
+          </select>
+          <select class="g-select" id="sortSel" aria-label="Sort">
+            <option value="pull_out">First pull-out</option>
+            <option value="id">Bus id</option>
+            <option value="util">Utilisation</option>
+            <option value="trips">Trips</option>
+          </select>
+          <label class="g-search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="gQuery" placeholder="Bus, route or trip" aria-label="Search bus, route or trip">
+          </label>
+          <span class="grow"></span>
+          <button type="button" class="g-btn" id="retimeBtn" aria-pressed="false" title="Drag a trip along its own row to change its time">
+            <svg viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>Retime
+          </button>
+          <button type="button" class="g-btn" id="swapBtn" aria-pressed="false" title="Cut two buses at a time and swap everything after the cut">
+            <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>Swap tails
+          </button>
+          <div class="g-zoom">
+            <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+          </div>
+          <button type="button" class="g-btn g-icon" id="fullBtn" aria-label="Full width" title="Full width">
+            <svg viewBox="0 0 24 24" class="ic-max"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            <svg viewBox="0 0 24 24" class="ic-min"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+          </button>
+        </div>
+        <div class="g-swapbar" id="swapBar">Click a bus at the time you want to cut it. Esc cancels.</div>
+        <div class="g-scroll" id="gScroll"><div class="g-inner" id="gInner"></div></div>
+        <div class="g-foot">
+          <span class="s-pill s-ok" title="Simulated vehicle feed is up">
+            <svg viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M19.1 4.9C23 8.8 23 15.1 19.1 19"/><circle cx="12" cy="12" r="2"/></svg>Realtime: simulated
+          </span>
+          <button type="button" class="s-pill s-btn" id="posBtn" aria-pressed="false" title="Take a snapshot of where the vehicles are now and show it on the map">
+            <svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Positions
+          </button>
+          <span class="s-pill s-warn" title="B014 is 9 min late on 764&#10;B022 battery below 25% at 05:10&#10;Charger #4 offline at Nehru Place depot&#10;…">
+            <svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>12 alerts
+          </span>
+          <span class="s-pill" title="Bus overrides on the working copy: the next re-plan uses them">1 override</span>
+          <span class="grow"></span>
+          <button type="button" class="s-pill s-btn" id="outBtn" aria-haspopup="dialog" title="How many buses are out across the day">
+            <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 6-7"/></svg>Buses out
+          </button>
+          <button type="button" class="s-replan" id="replanBtn" title="Re-plan the rest of the day from the studio time: history stays, each bus finishes what it is doing, the rest is re-optimised">
+            <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Re-plan from <span id="replanTime">04:30</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ KPI COLUMN ============ -->
+      <aside class="kpis" id="kpis" aria-label="Key figures">
+        <div class="kpi-head">
+          <span>Key figures</span>
+          <span class="kpi-sub" id="kpiVersion">Working copy</span>
+        </div>
+        <div class="kpi-warn" id="kpiWarn"></div>
+        <div class="kpi-list" id="kpiList"></div>
+      </aside>
+
+      <section class="workspace" id="otherView" aria-label="Workspace">
+        <span><b id="wsView">Route lens</b> view</span>
+        <span>Not designed yet — switch back to Buses</span>
+      </section>
+      </div>
+    </div>
+  </main>
+  </div>
+
+  <!-- ============ BUSES OUT MODAL ============ -->
+  <div class="modal-bg" id="outModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="outTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="outTitle">Buses out</h2>
+          <div class="modal-sub">Buses away from the depot through the service day, in 10-minute steps</div>
+        </div>
+        <button type="button" class="btn btn-icon modal-x" id="outClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="o-stats" id="outStats"></div>
+      <div class="o-read" id="outRead"></div>
+      <div class="o-chart" id="outChart"></div>
+      <div class="o-legend">
+        <span><i style="background:#2e5da8"></i>In service</span><span><i style="background:#94a3b8"></i>Deadhead, pull-out/in, layover</span><span><i style="background:#12b981"></i>Charging</span>
+        <span><i class="o-dash"></i>Fleet size N</span><span><i class="o-now"></i>Studio time</span>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="app.js"></script>
+<script src="gantt.js"></script>
+<script src="strip.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+// UI-only prototype: fake data, no backend.
+const app = document.getElementById('app');
+
+// ---- Sidebar collapse ----
+document.getElementById('collapseBtn').addEventListener('click', e => {
+  const c = app.classList.toggle('collapsed');
+  e.currentTarget.setAttribute('aria-label', c ? 'Expand sidebar' : 'Collapse sidebar');
+});
+
+// ---- More menu (next to Re-optimise): opens on hover, or on click/tap ----
+const moreDd = document.querySelector('.more-dd');
+let moreTimer;
+moreDd.addEventListener('mouseenter', () => {
+  clearTimeout(moreTimer);
+  if (!moreDd.classList.contains('open')) {
+    document.querySelectorAll('.dd.open').forEach(d => d !== moreDd && d.classList.remove('open'));
+    moreDd.classList.add('open');
+    moreDd.querySelector('.dd-trigger').setAttribute('aria-expanded', 'true');
+  }
+});
+moreDd.addEventListener('mouseleave', () => {
+  moreTimer = setTimeout(() => {
+    moreDd.classList.remove('open');
+    moreDd.querySelector('.dd-trigger').setAttribute('aria-expanded', 'false');
+  }, 220);
+});
+
+// ---- Fake data ----
+const CHECK = '<svg viewBox="0 0 24 24" class="check"><path d="M20 6 9 17l-5-5"/></svg>';
+const plans = [
+  { name: 'Nehru Place Part 1 · 50K · all e-bus', meta: '110 buses · 1,304 trips · saved 04 Dec' },
+  { name: 'Nehru Place Part 2 · 30K · mixed fleet', meta: '86 buses · 942 trips · saved 02 Dec' },
+  { name: 'Dwarka Sec-8 · 42K · all e-bus', meta: '94 buses · 1,118 trips · saved 28 Nov' },
+  { name: 'Kashmere Gate · 65K · CNG + e-bus', meta: '142 buses · 1,760 trips · saved 21 Nov' }
+];
+const copies = [
+  { name: 'Working copy', meta: 'Unsaved · 4 edits since v3', dirty: true },
+  { name: 'Saved v3', meta: '04 Dec, 18:20 · A. Sharma', dirty: false },
+  { name: 'Saved v2', meta: '02 Dec, 11:05 · auto-save', dirty: false },
+  { name: 'Optimiser output', meta: 'Original result · read-only', dirty: false }
+];
+const views = [
+  { name: 'Buses', meta: 'Bus days – one lane per bus', icon: '<path d="M8 6v6M15 6v6M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><circle cx="16" cy="18" r="2"/>' },
+  { name: 'Route lens', meta: 'Trips grouped by route and direction', icon: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>' },
+  { name: 'Trips & buses', meta: 'Trip-to-bus assignment table', icon: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>' },
+  { name: 'Chargers', meta: 'Charger occupancy and sessions', icon: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>' },
+  { name: 'Traffic', meta: 'Run-times and speeds by time band', icon: '<path d="M13.9 3.5a1.93 1.93 0 0 0-3.8-.1l-3 10c-.1.2-.1.4-.1.6 0 1.7 2.2 3 5 3s5-1.3 5-3c0-.2 0-.4-.1-.5Z"/><path d="M9.3 6.2a4.55 4.55 0 0 0 5.4 0"/><path d="M7.9 10.7c.9.8 2.4 1.3 4.1 1.3s3.2-.5 4.1-1.3"/><path d="M4 21h16"/>' }
+];
+const state = { plan: 0, copy: 0, view: 0 };
+
+function renderList(el, items, key, withIcon) {
+  el.innerHTML = items.map((it, i) => `
+    <button type="button" class="mi${i === state[key] ? ' selected' : ''}" role="menuitemradio" aria-checked="${i === state[key]}" data-i="${i}">
+      ${withIcon ? `<span class="mi-ic"><svg viewBox="0 0 24 24">${it.icon}</svg></span>` : ''}
+      <span class="mi-body"><span class="mi-title">${it.name}</span><span class="mi-meta">${it.meta}</span></span>
+      ${CHECK}
+    </button>`).join('');
+  el.querySelectorAll('.mi').forEach(b => b.addEventListener('click', () => {
+    state[key] = +b.dataset.i; closeAll(); render();
+  }));
+}
+
+function render() {
+  renderList(document.getElementById('planList'), plans, 'plan');
+  renderList(document.getElementById('copyList'), copies, 'copy');
+  renderList(document.getElementById('viewList'), views, 'view', true);
+  document.getElementById('planLabel').textContent = plans[state.plan].name;
+  const c = copies[state.copy];
+  document.getElementById('copyLabel').textContent = c.name;
+  document.getElementById('copyDot').style.display = c.dirty ? '' : 'none';
+  document.getElementById('copyPill').style.display = c.dirty ? '' : 'none';
+  const v = views[state.view];
+  document.getElementById('viewLabel').textContent = v.name;
+  document.getElementById('viewIcon').innerHTML = `<svg viewBox="0 0 24 24">${v.icon}</svg>`;
+  document.getElementById('wsView').textContent = v.name;
+  document.getElementById('content').classList.toggle('other', state.view !== 0);
+  const kv = document.getElementById('kpiVersion');
+  if (kv) kv.textContent = c.name;
+}
+
+// ---- Dropdowns ----
+function closeAll() {
+  document.querySelectorAll('.dd.open').forEach(d => {
+    d.classList.remove('open');
+    d.querySelector('.dd-trigger').setAttribute('aria-expanded', 'false');
+  });
+}
+document.querySelectorAll('.dd').forEach(dd => {
+  const t = dd.querySelector('.dd-trigger');
+  t.addEventListener('click', e => {
+    e.stopPropagation();
+    const was = dd.classList.contains('open') && !(dd.classList.contains('more-dd') && dd.matches(':hover'));
+    closeAll();
+    if (!was) { dd.classList.add('open'); t.setAttribute('aria-expanded', 'true'); }
+  });
+  dd.querySelector('.menu').addEventListener('click', e => e.stopPropagation());
+});
+document.querySelectorAll('.more-menu .mi:not(:disabled):not(.set-mi):not(#discardBtn)').forEach(b => b.addEventListener('click', closeAll));
+document.addEventListener('click', closeAll);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+
+// ---- More menu items: Breaks / Levers settings toggle on, Discard asks first ----
+document.querySelectorAll('.set-mi').forEach(b => b.addEventListener('click', () => {
+  b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true');
+}));
+document.getElementById('discardBtn').addEventListener('click', () => {
+  closeAll();
+  window.confirm('Discard the unsaved changes on the working copy and go back to Saved v3?\n\n(Prototype: nothing will change.)');
+});
+
+render();
