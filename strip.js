@@ -5,7 +5,7 @@
   const hm = m => { m = ((Math.floor(m) % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
   const istNow = () => { const d = new Date(Date.now() + (5.5 * 60 + new Date().getTimezoneOffset()) * 60000); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
 
-  const clock = { mode: 'demo', minutes: 270, speed: 60, last: performance.now() };
+  const clock = { mode: 'demo', minutes: 270, speed: 60, last: performance.now(), playing: false };
 
   function now() {
     if (clock.mode === 'real') { const m = istNow(); return m < 180 ? m + 1440 : m; } // after-midnight times sit on the same service day
@@ -15,15 +15,18 @@
   function paint() {
     const m = now();
     el('sTime').textContent = hm(m);
-    el('sTime').title = clock.mode === 'demo' ? `Demo time running at ${clock.speed}x` : 'Real time, IST';
+    el('sTime').title = clock.mode === 'demo' ? `Demo time at ${clock.speed}x · Space to ${clock.playing ? 'pause' : 'play'}` : 'Real time, IST';
+    const ps = el('sPlay'), on = clock.mode === 'real' || clock.playing;
+    ps.classList.toggle('on', on);
+    ps.innerHTML = clock.mode === 'real' ? '<i></i>Live' : on ? '<i></i>Playing · Space to pause' : '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Paused · Space to play';
     el('replanTime').textContent = hm(m);
     el('clockSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === clock.mode));
-    if (window.rwGantt) window.rwGantt.setPlayhead(m);
+    if (window.rwGantt) window.rwGantt.setPlayhead(m, clock.mode === 'demo' && clock.playing);
   }
 
   function tick(t) {
     const dt = (t - clock.last) / 1000; clock.last = t;
-    if (clock.mode === 'demo') {
+    if (clock.mode === 'demo' && clock.playing) {
       clock.minutes += dt * clock.speed / 60;
       if (window.rwGantt && clock.minutes > window.rwGantt.range[1]) clock.minutes = window.rwGantt.range[0] + 60;
     }
@@ -53,6 +56,7 @@
   el('stateSeg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     el('stateSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    el('kpiFoot').hidden = b.dataset.mode !== 'plan';   // range table is a planning tool
   });
   el('posBtn').addEventListener('click', e => {
     const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
@@ -60,9 +64,25 @@
     e.currentTarget.title = on ? 'Hide the realtime positions' : 'Take a snapshot of where the vehicles are now and show it on the map';
   });
   el('replanBtn').addEventListener('click', () => {
-    const src = el('stateSeg').querySelector('.on').textContent === 'Live Mode'
+    const src = el('stateSeg').querySelector('.on').dataset.mode === 'live'
       ? 'the realtime state (bound buses from their feed, the rest from the plan)' : "the plan's state";
-    window.confirm(`Re-plan the rest of the day from ${hm(now())}, starting from ${src} with 1 bus override? The result becomes the working copy; you can undo it.\n\n(Prototype: nothing will run.)`);
+    window.confirm(`Re-plan the rest of the day from ${hm(now())}, starting from ${src} with 1 hand edit? The result becomes the working copy; you can undo it.\n\n(Prototype: nothing will run.)`);
+  });
+
+  // Space: play / pause the demo clock (press once or hold to play; press again to pause).
+  // Ignored while typing, in menus and dialogs, and in Real IST mode.
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'Space' && e.key !== ' ') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t.closest && t.closest('input, textarea, select, [contenteditable="true"], .modal-bg, .cm, .cp-pop, .ap, .menu, .mw, .al-pop, #alertsBtn, [role="dialog"]:not(.kd)')) return;
+    e.preventDefault();               // no page scroll, and a focused button is not clicked
+    if (e.repeat || clock.mode !== 'demo') return;
+    clock.playing = !clock.playing; clock.last = performance.now();
+    paint();
+  });
+  document.addEventListener('keyup', e => {
+    if ((e.code === 'Space' || e.key === ' ') && !(e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"], .modal-bg, .cm, .cp-pop, .ap, .menu, .mw, .al-pop, #alertsBtn, [role="dialog"]'))) e.preventDefault();
   });
 
   requestAnimationFrame(tick);

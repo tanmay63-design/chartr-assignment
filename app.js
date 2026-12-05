@@ -7,22 +7,30 @@ document.getElementById('collapseBtn').addEventListener('click', e => {
   e.currentTarget.setAttribute('aria-label', c ? 'Expand sidebar' : 'Collapse sidebar');
 });
 
-// ---- More menu (next to Re-optimise): opens on hover, or on click/tap ----
-const moreDd = document.querySelector('.more-dd');
-let moreTimer;
-moreDd.addEventListener('mouseenter', () => {
-  clearTimeout(moreTimer);
-  if (!moreDd.classList.contains('open')) {
-    document.querySelectorAll('.dd.open').forEach(d => d !== moreDd && d.classList.remove('open'));
-    moreDd.classList.add('open');
-    moreDd.querySelector('.dd-trigger').setAttribute('aria-expanded', 'true');
-  }
-});
-moreDd.addEventListener('mouseleave', () => {
-  moreTimer = setTimeout(() => {
-    moreDd.classList.remove('open');
-    moreDd.querySelector('.dd-trigger').setAttribute('aria-expanded', 'false');
-  }, 220);
+// ---- Hide / show the top bar and sidebar (remembered across reloads) ----
+const setChrome = hidden => {
+  app.classList.toggle('chrome-hidden', hidden);
+  try { localStorage.setItem('rw.chromeHidden', hidden ? '1' : ''); } catch (_) {}
+  window.dispatchEvent(new Event('resize'));   // let width-dependent parts re-measure
+};
+document.getElementById('hideChromeBtn').addEventListener('click', () => { setChrome(true); document.getElementById('showChromeBtn').focus(); });
+document.getElementById('showChromeBtn').addEventListener('click', () => { setChrome(false); document.getElementById('hideChromeBtn').focus(); });
+try { if (localStorage.getItem('rw.chromeHidden')) app.classList.add('chrome-hidden'); } catch (_) {}
+
+// ---- Hover menus (Views, More): open on hover, or on click/tap ----
+document.querySelectorAll('.hover-dd').forEach(dd => {
+  let timer;
+  const trig = dd.querySelector('.dd-trigger');
+  dd.addEventListener('mouseenter', () => {
+    clearTimeout(timer);
+    if (!dd.classList.contains('open')) {
+      document.querySelectorAll('.dd.open').forEach(d => d !== dd && d.classList.remove('open'));
+      dd.classList.add('open'); trig.setAttribute('aria-expanded', 'true');
+    }
+  });
+  dd.addEventListener('mouseleave', () => {
+    timer = setTimeout(() => { dd.classList.remove('open'); trig.setAttribute('aria-expanded', 'false'); }, 220);
+  });
 });
 
 // ---- Fake data ----
@@ -34,7 +42,7 @@ const plans = [
   { name: 'Kashmere Gate · 65K · CNG + e-bus', meta: '142 buses · 1,760 trips · saved 21 Nov' }
 ];
 const copies = [
-  { name: 'Working copy', meta: 'Unsaved · 4 edits since v3', dirty: true },
+  { name: 'Working copy', get meta() { const n = window.rwEdits ? window.rwEdits.count() : 7; return `Unsaved · ${n} edit${n === 1 ? '' : 's'} since v3`; }, dirty: true },
   { name: 'Saved v3', meta: '04 Dec, 18:20 · A. Sharma', dirty: false },
   { name: 'Saved v2', meta: '02 Dec, 11:05 · auto-save', dirty: false },
   { name: 'Optimiser output', meta: 'Original result · read-only', dirty: false }
@@ -89,7 +97,7 @@ document.querySelectorAll('.dd').forEach(dd => {
   const t = dd.querySelector('.dd-trigger');
   t.addEventListener('click', e => {
     e.stopPropagation();
-    const was = dd.classList.contains('open') && !(dd.classList.contains('more-dd') && dd.matches(':hover'));
+    const was = dd.classList.contains('open') && !(dd.classList.contains('hover-dd') && dd.matches(':hover'));
     closeAll();
     if (!was) { dd.classList.add('open'); t.setAttribute('aria-expanded', 'true'); }
   });

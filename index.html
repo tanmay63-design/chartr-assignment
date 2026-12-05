@@ -51,7 +51,7 @@
     <span class="vsep" aria-hidden="true"></span>
 
     <!-- Views -->
-    <div class="dd" data-dd="view">
+    <div class="dd hover-dd" data-dd="view">
       <button type="button" class="btn btn-blue dd-trigger" aria-haspopup="menu" aria-expanded="false">
         <span id="viewIcon" class="view-ic"></span>
         <span class="val" id="viewLabel">Buses</span>
@@ -64,8 +64,37 @@
     </div>
 
     <div class="right">
+      <button type="button" class="btn has-badge" id="keyNumBtn" aria-haspopup="dialog" aria-controls="keyDrawer" title="The whole plan in numbers: trips, passengers, buses, battery">
+        <svg viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Plan Overview
+        <span class="nbadge" id="keyNumBadge" hidden></span>
+      </button>
+      <div class="ck-wrap">
+        <button type="button" class="btn has-badge" id="checksBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="checksPop" title="Show the checks for this plan">
+          <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Checks
+          <span class="nbadge" id="checksBadge" hidden></span>
+        </button>
+        <div class="ck-pop" id="checksPop" role="dialog" aria-label="Checks" hidden>
+          <div class="ck-head">
+            <div><div class="ck-title">Checks</div><div class="ck-sum" id="ckSum"></div></div>
+            <button type="button" class="cp-x" id="ckClose" aria-label="Close checks"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div class="ck-tabs" role="tablist" id="ckTabs">
+            <button type="button" role="tab" data-f="all" aria-selected="true">All <span></span></button>
+            <button type="button" role="tab" data-f="problem" aria-selected="false">Problems <span></span></button>
+            <button type="button" role="tab" data-f="warning" aria-selected="false">Warnings <span></span></button>
+          </div>
+          <div class="ck-list" id="ckList"></div>
+          <div class="ck-foot">
+            <label class="demo-sw"><input type="checkbox" id="ckGlow" checked><span class="sw"></span>Glow on the badge</label>
+            <label class="demo-sw" title="Prototype only: shows how the Checks badge looks when there are no checks"><input type="checkbox" id="ckDemoClear"><span class="sw"></span>Demo: no checks</label>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-icon" id="hideChromeBtn" aria-label="Hide top bar and sidebar" title="Hide top bar and sidebar">
+        <svg viewBox="0 0 24 24"><path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/></svg>
+      </button>
       <!-- More menu: opens on hover or click -->
-      <div class="dd more-dd" data-dd="more">
+      <div class="dd more-dd hover-dd" data-dd="more">
         <button type="button" class="btn btn-icon hamburger dd-trigger" aria-haspopup="menu" aria-expanded="false" aria-label="More options" title="More">
           <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
@@ -73,12 +102,14 @@
           <button type="button" class="mi"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span class="grow">Undo</span><kbd>Ctrl Z</kbd></button>
           <button type="button" class="mi" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg><span class="grow">Redo</span><kbd>Ctrl Y</kbd></button>
           <div class="menu-sep"></div>
+          <button type="button" class="mi" role="menuitem" id="edOpenBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><path d="M3.05 11a9 9 0 1 1 .5 4"/><path d="M3 4v5h5"/></svg><span class="grow">Edits</span><span class="ed-n" id="edCount"></span></button>
+          <div class="menu-sep"></div>
           <button type="button" class="mi"><svg viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg><span class="grow">Save</span><kbd>Ctrl S</kbd></button>
           <button type="button" class="mi"><svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg><span class="grow">Compare</span><span class="hint">vs Saved v3</span></button>
           <button type="button" class="mi"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span class="grow">Download GTFS</span><span class="hint">.zip</span></button>
           <div class="menu-sep"></div>
-          <button type="button" class="mi set-mi" role="menuitemcheckbox" aria-checked="false"><svg viewBox="0 0 24 24"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/></svg><span class="grow">Breaks Settings</span><span class="on-tag">On</span></button>
-          <button type="button" class="mi set-mi" role="menuitemcheckbox" aria-checked="false"><svg viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span class="grow">Levers Settings</span><span class="on-tag">On</span></button>
+          <button type="button" class="mi" role="menuitem" id="breaksOpenBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/></svg><span class="grow">Breaks Settings</span></button>
+          <button type="button" class="mi" role="menuitem" id="leversOpenBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span class="grow" title="Number of buses, chargers, battery limit and other rules">Fleet &amp; rules</span><span class="on-tag" id="leversTag" hidden>Edited</span></button>
           <div class="menu-sep"></div>
           <button type="button" class="mi mi-danger" id="discardBtn"><svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="grow">Discard changes</span></button>
         </div>
@@ -89,6 +120,13 @@
       </button>
     </div>
   </header>
+
+  <!-- Shown only while the top bar and sidebar are hidden -->
+  <button type="button" class="chrome-tab" id="showChromeBtn" aria-label="Show top bar and sidebar" title="Show top bar and sidebar">
+    <svg viewBox="0 0 24 24" class="ct-chev"><path d="m6 9 6 6 6-6"/></svg>
+    <b>Fleet Studio</b><span class="ct-sub">working copy</span>
+    <svg viewBox="0 0 24 24" class="ct-pin"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+  </button>
 
   <div class="shell">
   <!-- ============ SIDEBAR ============ -->
@@ -119,13 +157,38 @@
   <!-- ============ MAIN ============ -->
   <main class="main">
 
+    <!-- ============ PLAN OVERVIEW DRAWER (covers the main area only) ============ -->
+    <div class="kd-bg" id="keyDrawerBg" hidden></div>
+    <section class="kd" id="keyDrawer" role="dialog" aria-modal="true" aria-labelledby="kdTitle" hidden>
+      <div class="kd-head">
+        <h2 id="kdTitle">Plan Overview</h2>
+        <div class="modal-sub">Nehru Place Part 1 · <span id="kpiVersion">Working copy</span></div>
+      </div>
+      <div class="kpi-warn kd-warn" id="kdWarn"></div>
+      <div class="kd-body" id="kdBody"></div>
+      <div class="kd-foot">
+        <span class="grow"></span>
+        <label class="demo-sw" title="Prototype only: shows how the Plan Overview badge looks when no number needs attention">
+          <input type="checkbox" id="kdDemoClear"><span class="sw"></span>Demo: all numbers fine
+        </label>
+        <button type="button" class="btn btn-primary kd-ok" id="kdOk">Okay</button>
+      </div>
+    </section>
+
     <div class="content" id="content">
 
       <!-- ============ LIVE CLOCK / STATE STRIP ============ -->
       <section class="strip" aria-label="Studio time and state">
         <span class="s-now"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Now</span>
         <span class="s-time" id="sTime" title="Demo time running at 60x">04:30</span>
+        <span class="s-play" id="sPlay" aria-live="polite"></span>
         <span class="grow"></span>
+        <span id="kpiFoot" class="g-range">
+          <button type="button" class="btn" id="rangeBtn" aria-haspopup="dialog" title="How far each bus type can go on one charge">
+            <svg viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M6 11v2M10 11v2"/></svg>Range Table
+          </button>
+          <span class="s-sep" aria-hidden="true"></span>
+        </span>
         <div class="seg s-seg" id="clockSeg" role="group" aria-label="Clock">
           <button type="button" data-mode="real" title="The real time in India">Real IST</button>
           <button type="button" data-mode="demo" class="on" title="A demo time: type it and pick a speed, then choose Demo">Demo</button>
@@ -136,9 +199,10 @@
           <option value="60" selected>60x</option><option value="120">120x</option>
         </select>
         <span class="s-sep" aria-hidden="true"></span>
-        <div class="seg s-seg" id="stateSeg" role="group" aria-label="Re-plan starting state">
-          <button type="button" class="on" title="Re-plan from the plan as it is, with any overrides you gave">Plan Mode</button>
-          <button type="button" title="Re-plan with bound buses starting from their live position and SOC">Live Mode</button>
+        <span class="s-lab" id="stateLab">Re-plan from:</span>
+        <div class="seg s-seg" id="stateSeg" role="group" aria-labelledby="stateLab">
+          <button type="button" class="on" data-mode="plan" title="Start the re-plan from where the plan says buses are">Plan</button>
+          <button type="button" data-mode="live" title="Start the re-plan from real bus positions and battery">Live</button>
         </div>
       </section>
 
@@ -161,7 +225,7 @@
             <option value="type">By bus type</option>
           </select>
           <select class="g-select" id="sortSel" aria-label="Sort">
-            <option value="pull_out">First pull-out</option>
+            <option value="pull_out" title="Sort by the time each bus leaves the depot">First out</option>
             <option value="id">Bus id</option>
             <option value="util">Utilisation</option>
             <option value="trips">Trips</option>
@@ -171,20 +235,16 @@
             <input id="gQuery" placeholder="Bus, route or trip" aria-label="Search bus, route or trip">
           </label>
           <span class="grow"></span>
-          <button type="button" class="g-btn" id="retimeBtn" aria-pressed="false" title="Drag a trip along its own row to change its time">
-            <svg viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>Retime
+          <button type="button" class="g-btn" id="retimeBtn" aria-pressed="false" title="Drag a trip along its own row to change its time. Passengers will see the new time.">
+            <svg viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>Move time
           </button>
           <button type="button" class="g-btn" id="swapBtn" aria-pressed="false" title="Cut two buses at a time and swap everything after the cut">
             <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>Swap tails
           </button>
-          <div class="g-zoom">
+          <div class="g-zoom" id="gZoom" role="group" aria-label="Zoom">
             <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
             <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
           </div>
-          <button type="button" class="g-btn g-icon" id="fullBtn" aria-label="Full width" title="Full width">
-            <svg viewBox="0 0 24 24" class="ic-max"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
-            <svg viewBox="0 0 24 24" class="ic-min"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
-          </button>
         </div>
         <div class="g-swapbar" id="swapBar">Click a bus at the time you want to cut it. Esc cancels.</div>
         <div class="g-scroll" id="gScroll"><div class="g-inner" id="gInner"></div></div>
@@ -195,10 +255,10 @@
           <button type="button" class="s-pill s-btn" id="posBtn" aria-pressed="false" title="Take a snapshot of where the vehicles are now and show it on the map">
             <svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Positions
           </button>
-          <span class="s-pill s-warn" title="B014 is 9 min late on 764&#10;B022 battery below 25% at 05:10&#10;Charger #4 offline at Nehru Place depot&#10;…">
-            <svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>12 alerts
-          </span>
-          <span class="s-pill" title="Bus overrides on the working copy: the next re-plan uses them">1 override</span>
+          <button type="button" class="s-pill s-warn s-btn al-pill" id="alertsBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="alertsPop">
+            <svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg><span id="alertsCount">12 alerts</span>
+          </button>
+          <span class="s-pill" title="Changes you made by hand. The next re-plan uses them.">1 hand edit</span>
           <span class="grow"></span>
           <button type="button" class="s-pill s-btn" id="outBtn" aria-haspopup="dialog" title="How many buses are out across the day">
             <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 6-7"/></svg>Buses out
@@ -209,14 +269,20 @@
         </div>
       </section>
 
-      <!-- ============ KPI COLUMN ============ -->
-      <aside class="kpis" id="kpis" aria-label="Key figures">
-        <div class="kpi-head">
-          <span>Key figures</span>
-          <span class="kpi-sub" id="kpiVersion">Working copy</span>
+      <div class="splitter" id="bpSplit" role="separator" aria-orientation="vertical" aria-label="Resize bus details" tabindex="0" title="Drag to resize · double-click to reset" hidden></div>
+
+      <!-- ============ BUS DETAILS (opens from a bus label) ============ -->
+      <aside class="bp" id="busPanel" aria-label="Bus details" hidden>
+        <div class="bp-head" id="bpHead"></div>
+        <div class="bp-body" id="bpBody"></div>
+        <div class="bp-foot">
+          <button type="button" class="btn bp-map" id="bpBat" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M6 11v2M10 11v2"/></svg>View Battery Details
+          </button>
+          <button type="button" class="btn btn-blue bp-map" id="bpMap">
+            <svg viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15M9 3.236v15"/></svg>View On Map
+          </button>
         </div>
-        <div class="kpi-warn" id="kpiWarn"></div>
-        <div class="kpi-list" id="kpiList"></div>
       </aside>
 
       <section class="workspace" id="otherView" aria-label="Workspace">
@@ -226,6 +292,90 @@
       </div>
     </div>
   </main>
+  </div>
+
+
+
+  <!-- ============ ALERTS POPUP (live buses vs the plan); opens on hover of the alerts pill ============ -->
+  <div class="ck-pop al-pop" id="alertsPop" role="dialog" aria-label="Alerts" hidden>
+    <div class="ck-head">
+      <div><div class="ck-title">Alerts <span class="al-live"><i></i>Live</span></div><div class="al-sub" id="alSub"></div><div class="ck-sum" id="alSum"></div></div>
+      <button type="button" class="cp-x" id="alClose" aria-label="Close alerts"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="ck-tabs" role="tablist" id="alTabs" aria-label="Filter alerts">
+      <button type="button" role="tab" data-f="all" aria-selected="true">All <span></span></button>
+      <button type="button" role="tab" data-f="urgent" aria-selected="false">Urgent <span></span></button>
+      <button type="button" role="tab" data-f="warning" aria-selected="false">Warnings <span></span></button>
+      <button type="button" role="tab" data-f="info" aria-selected="false">Info <span></span></button>
+    </div>
+    <div class="ck-list" id="alList"></div>
+    <div class="ck-foot al-foot">
+      <span class="al-sim"><svg viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M19.1 4.9C23 8.8 23 15.1 19.1 19"/><circle cx="12" cy="12" r="2"/></svg>Simulated data</span>
+      <button type="button" class="al-what" id="alWhat" aria-expanded="false" aria-controls="alWhatTxt">What are alerts?</button>
+      <p class="al-what-txt" id="alWhatTxt" hidden>Alerts compare the real buses with the plan. Checks look for rules the plan breaks.</p>
+    </div>
+  </div>
+
+  <!-- ============ EDITS MODAL (the main software's edit log for the working copy) ============ -->
+  <div class="modal-bg" id="edModal" hidden>
+    <div class="modal set-modal set-modal-sm" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+      <div class="modal-head set-head">
+        <div class="set-hgroup">
+          <span class="set-hic"><svg viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><path d="M3.05 11a9 9 0 1 1 .5 4"/><path d="M3 4v5h5"/></svg></span>
+          <div><h2 id="edTitle">Edits</h2><div class="modal-sub" id="edSub">Changes made by hand on the working copy, newest first</div></div>
+        </div>
+        <button type="button" class="btn btn-icon modal-x" id="edClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="set-body"><ol class="ed-list" id="edList"></ol></div>
+      <div class="set-foot">
+        <span class="set-win" id="edFootNote"></span>
+        <div class="set-actions"><button type="button" class="btn set-go" id="edOk">Close</button></div>
+      </div>
+    </div>
+  </div>
+  <!-- ============ LEVERS MODAL (settings from the main software's Levers panel) ============ -->
+  <div class="modal-bg" id="levModal" hidden>
+    <div class="modal set-modal" role="dialog" aria-modal="true" aria-labelledby="levTitle">
+      <div class="modal-head set-head">
+        <div class="set-hgroup">
+          <span class="set-hic"><svg viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></span>
+          <div><h2 id="levTitle">Fleet &amp; rules</h2><div class="modal-sub">The settings the optimiser plans with. Change them, then solve again.</div></div>
+        </div>
+        <button type="button" class="btn btn-icon modal-x" id="levClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="set-body" id="levBody"></div>
+      <div class="set-foot">
+        <label class="set-check"><input type="checkbox" id="levForce"><span class="set-box"></span>Solve again even if this exact setup was solved before</label>
+        <div class="set-actions">
+          <span class="set-count" id="levCount"></span>
+          <button type="button" class="btn set-reset" id="levReset" disabled>Reset</button>
+          <button type="button" class="btn" id="levCancel">Cancel</button>
+          <button type="button" class="btn set-go set-go-warm" id="levSolve"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Solve</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ BREAKS MODAL (from the main software's Breaks panel) ============ -->
+  <div class="modal-bg" id="brkModal" hidden>
+    <div class="modal set-modal set-modal-sm" role="dialog" aria-modal="true" aria-labelledby="brkTitle">
+      <div class="modal-head set-head">
+        <div class="set-hgroup">
+          <span class="set-hic"><svg viewBox="0 0 24 24"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/></svg></span>
+          <div><h2 id="brkTitle">Breaks</h2><div class="modal-sub">Add lunch, tea or charging breaks to every bus in a time window</div></div>
+        </div>
+        <button type="button" class="btn btn-icon modal-x" id="brkClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="set-body" id="brkBody"></div>
+      <div class="set-foot">
+        <span class="set-win" id="brkWin"></span>
+        <div class="set-actions">
+          <button type="button" class="btn" id="brkPreview">Preview</button>
+          <button type="button" class="btn set-go" id="brkAdd">Add breaks</button>
+          <button type="button" class="btn set-go set-go-warm" id="brkAddRe">Add breaks and re-optimise</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ============ BUSES OUT MODAL ============ -->
@@ -243,13 +393,55 @@
       <div class="o-chart" id="outChart"></div>
       <div class="o-legend">
         <span><i style="background:#2e5da8"></i>In service</span><span><i style="background:#94a3b8"></i>Deadhead, pull-out/in, layover</span><span><i style="background:#12b981"></i>Charging</span>
-        <span><i class="o-dash"></i>Fleet size N</span><span><i class="o-now"></i>Studio time</span>
+        <span title="Buses at the depot"><i class="o-dash"></i>Fleet size</span><span><i class="o-now"></i>Studio time</span>
       </div>
+    </div>
+  </div>
+
+  <!-- ============ BUS RANGE MODAL ============ -->
+  <div class="modal-bg" id="unasModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="unasTitle">
+      <div class="modal-head">
+        <div><h2 id="unasTitle" class="r-title">Unassigned trips</h2></div>
+        <button type="button" class="btn btn-icon modal-x" id="unasClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <p class="r-sum" id="unasSum"></p>
+      <div class="r-wrap"><table class="r-table" id="unasTable"></table></div>
+    </div>
+  </div>
+  <div class="modal-bg" id="rangeModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="rangeTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="rangeTitle" class="r-title">Range <span class="r-badge">35 trips beyond every e-bus</span></h2>
+        </div>
+        <button type="button" class="btn btn-icon modal-x" id="rangeClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <p class="r-sum">10 XL-range e-bus (12 m) buses run 14 of 45 trips only they can run (1,389 of 3,105 passengers); about 13 would run them all. 35 trips (813 passengers) are beyond every e-bus range.</p>
+      <div class="r-wrap"><table class="r-table" id="rangeTable"></table></div>
+      <button type="button" class="r-more" id="rangeMore">Show fewer</button>
+    </div>
+  </div>
+
+  <!-- ============ BATTERY DETAILS MODAL ============ -->
+  <div class="modal-bg" id="batModal" hidden>
+    <div class="modal modal-scroll" role="dialog" aria-modal="true" aria-labelledby="batTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="batTitle">Battery</h2>
+          <div class="modal-sub" id="batSub"></div>
+        </div>
+        <button type="button" class="btn btn-icon modal-x" id="batClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div id="batBody" class="bm"></div>
     </div>
   </div>
 </div>
 <script src="app.js"></script>
+<script src="edits.js"></script>
 <script src="gantt.js"></script>
+<script src="alerts.js"></script>
 <script src="strip.js"></script>
+<script src="settings.js"></script>
 </body>
 </html>
