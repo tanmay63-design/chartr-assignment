@@ -1322,8 +1322,10 @@ details[open]>summary .lv-chev{transform:rotate(90deg)}
 /* ---------- Theme submenu (☰ menu → Theme → Light / Dark) ---------- */
 .mi-sub{position:relative}
 .mi .mi-chev{width:14px;height:14px;color:var(--muted);margin-left:2px}
-.sub-menu{top:-6px;left:auto;right:calc(100% + 6px);width:190px}
-.mi-sub::before{content:"";position:absolute;top:0;right:100%;width:10px;height:100%}  /* hover bridge to the submenu */
+.sub-menu{top:-6px;left:auto;right:calc(100% + 16px);width:190px}
+.mi-sub::before{content:"";position:absolute;top:0;right:100%;width:22px;height:100%}  /* hover bridge across the gap to the submenu */
+/* .dd.open .menu shows every menu inside the ☰ dropdown: keep the submenu closed until Theme is hovered or clicked */
+.dd.open .mi-sub:not(.open) > .sub-menu{display:none}
 .mi-sub.open > .sub-menu{display:flex}
 .mi-sub.open > .mi{background:#F1F5FB}
 .sub-menu .mi[aria-checked="true"]{background:var(--blue-50);color:var(--blue);font-weight:600}

@@ -28,7 +28,8 @@
 
   sub.addEventListener('mouseenter', () => openSub(false));
   sub.addEventListener('mouseleave', () => { timer = setTimeout(() => closeSub(false), 200); });
-  btn.addEventListener('click', () => (sub.classList.contains('open') ? closeSub(false) : openSub(false)));
+  // hover already opens it, so a click only opens (a toggle would close what the hover just opened)
+  btn.addEventListener('click', () => openSub(false));
   btn.addEventListener('keydown', e => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSub(true); }
   });
