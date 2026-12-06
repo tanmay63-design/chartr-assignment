@@ -56,8 +56,15 @@
   el('stateSeg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     el('stateSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-    el('kpiFoot').hidden = b.dataset.mode !== 'plan';   // range table is a planning tool
+    syncReplan();
   });
+  // Range Table and All routes map stay in both modes; the Re-plan button only shows in Live
+  // Live only: Re-plan, the realtime feed badge and Positions (alerts and Buses out show in both)
+  function syncReplan() {
+    const plan = el('stateSeg').querySelector('.on').dataset.mode !== 'live';
+    ['replanBtn', 'rtBadge', 'posBtn'].forEach(id => { el(id).hidden = plan; });
+  }
+  syncReplan();
   el('posBtn').addEventListener('click', e => {
     const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
     e.currentTarget.setAttribute('aria-pressed', on);

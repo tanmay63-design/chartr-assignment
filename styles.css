@@ -1652,3 +1652,6 @@ body.mv-drag,body.mv-drag *{cursor:ew-resize !important;user-select:none}
 .kd-sw-list::-webkit-scrollbar-track{background:transparent}
 .kd-sw-list::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}
 .kd-sw-list::-webkit-scrollbar-thumb:hover{background:#94a3b8}
+
+.s-replan[hidden]{display:none}   /* Plan mode: Re-plan only shows in Live */
+.g-foot .s-pill[hidden]{display:none}   /* Plan mode hides the realtime badge and Positions */
