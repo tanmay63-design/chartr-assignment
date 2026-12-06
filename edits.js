@@ -45,7 +45,7 @@
     const undone = log.filter(e => e.kind === 'undo').length;
     el('edFootNote').textContent = `${log.length} edit${log.length === 1 ? '' : 's'}${undone ? ` · ${undone} undone` : ''} since Saved v3`;
     // keep the Working copy line in the version menu in step
-    const meta = document.querySelector('#copyList .mi[data-i="0"] .mi-meta');
+    const meta = document.querySelector('.plan-menu .mi-sub .mi.selected + .ver-menu .ver-work .mi-meta');
     if (meta) meta.textContent = `Unsaved · ${log.length} edit${log.length === 1 ? '' : 's'} since v3`;
   }
   paint();

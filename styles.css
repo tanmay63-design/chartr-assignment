@@ -634,7 +634,7 @@ body.resizing .gantt,body.resizing .bp{pointer-events:none}
 /* ---------- Map window (View On Map) ---------- */
 .mw{width:580px;height:560px;min-width:380px;min-height:340px}
 .mw .fw-bar .cp-x{margin-left:0}
-.mw-map{position:relative;flex:1;min-height:0;background:#eef2f7}
+.mw-map{position:relative;flex:1;min-height:0;margin:12px 12px 0;border-radius:10px;overflow:hidden;background:#eef2f7}   /* inset from the window edge, like the All routes map */
 .mw-canvas{position:absolute;inset:0}
 .mw-leg{position:absolute;top:10px;left:10px;z-index:500;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;max-width:calc(100% - 60px);padding:6px 12px;background:rgba(255,255,255,.95);border-radius:999px;box-shadow:0 2px 10px rgba(15,27,43,.15);font-size:12px;color:var(--ink-2);pointer-events:none}
 .mw-leg b{font-family:var(--mono);font-size:12px;color:var(--ink)}
@@ -1191,6 +1191,8 @@ details[open]>summary .lv-chev{transform:rotate(90deg)}
 /* Unassigned lane menu: hover turns only the icon's lines red, no background */
 .g-unas .g-unas-more:hover,.g-unas .g-unas-more[aria-expanded="true"]{background:none;color:#e11d48}
 .g-unas .g-unas-more{transition:color .12s}
+.g-unas .g-unas-more:not(:hover):not([aria-expanded="true"]){color:#b4bdca}
+.g-unas .g-unas-more svg{stroke-width:1.75}
 
 /* Re-optimise: no glow */
 .btn-primary,.btn-primary:hover{box-shadow:none}
@@ -1399,3 +1401,244 @@ body.resizing .side-col{pointer-events:none}
 /* Checks flying between the popup and the side panel */
 .ck-flying{transform-origin:top left;will-change:transform,opacity;box-shadow:0 24px 60px rgba(15,27,43,.28);pointer-events:none}
 .ck-dock.ck-flying{position:relative;z-index:300}
+
+/* ---------- Route chip: route colour dot + name (Plan Overview switches, All routes map) ---------- */
+.rt-chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px 0 8px;border-radius:999px;background:var(--s3);font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap}
+.rt-chip i{width:9px;height:9px;border-radius:50%;background:var(--rc);flex:0 0 9px}
+
+/* ---------- Plan Overview: numbers on the left, route switches on the right ---------- */
+.kd-split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:stretch}
+.kd-sw{contain:size;display:flex;flex-direction:column;min-height:0;border-radius:12px;background:var(--s2);padding:12px 6px 6px 14px}
+.kd-sw-head{padding-right:8px;margin-bottom:8px}
+.kd-sw-t{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.kd-sw-s{font-size:12px;line-height:1.45;color:var(--muted);margin-top:3px}
+.kd-sw-list{list-style:none;margin:0;padding:0 8px 0 0;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.kd-sw-list li{display:block}
+.kd-sw-i{width:100%;display:flex;flex-direction:column;gap:8px;padding:9px 10px 10px;border:1px solid transparent;border-radius:10px;background:#fff;font:inherit;color:inherit;text-align:left;cursor:pointer;transition:border-color .12s}
+.kd-sw-i:hover{border-color:var(--blue)}
+.kd-sw-r{display:flex;align-items:center;gap:8px}
+.kd-sw-bus{font-family:var(--display);font-size:14px;font-weight:700;color:var(--ink)}
+.kd-sw-n{font-size:12px;color:var(--muted)}
+.kd-sw-go{width:14px;height:14px;color:var(--muted);stroke-width:2.2;transition:color .12s}
+.kd-sw-i:hover .kd-sw-go{color:var(--blue)}
+.kd-sw-c{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px}
+.kd-sw-step{display:inline-flex;flex-direction:column;align-items:center;gap:0;min-width:38px;color:var(--muted)}
+.kd-sw-step svg{width:14px;height:14px;stroke-width:2.2}
+.kd-sw-step small{font-family:var(--mono);font-size:10.5px;font-weight:600;color:var(--ink-2);line-height:1.1}
+@media (max-width:1100px){.kd-split{grid-template-columns:1fr}.kd-sw{contain:none;max-height:300px}}
+
+/* ---------- All routes map window ---------- */
+.amw{min-width:560px;min-height:380px}
+.amw-body{flex:1;min-height:0;display:flex}
+.amw .mw-map{flex:1;min-width:0;margin:12px;border-radius:10px;overflow:hidden}   /* inset from the window edge */
+.amw-leg-run{background:conic-gradient(#2e5da8 0 25%,#f5a524 0 50%,#8b5cf6 0 75%,#12b981 0)}
+.amw-side{width:250px;flex:0 0 250px;border-left:1px solid var(--line-2);background:#fff;display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.amw-info{padding:12px 14px;border-top:1px solid var(--line-2);display:flex;flex-direction:column;gap:6px;min-height:96px}
+.amw-info-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink)}
+.amw-info-h span{font-size:12px;font-weight:500;color:var(--muted)}
+.amw-info-h b{font-family:var(--display);font-size:15px}
+.amw-info p{margin:0;font-size:12px;color:var(--muted);line-height:1.4}
+.amw-buses,.amw-chips{display:flex;flex-wrap:wrap;gap:4px}
+.amw-sec{padding:10px 14px 4px;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.amw-routes{list-style:none;margin:0;padding:0 6px 8px}
+.amw-routes button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:0;border-radius:9px;background:none;font:inherit;cursor:pointer;text-align:left;transition:opacity .12s,background .12s}
+.amw-routes button:hover,.amw-routes button.on{background:var(--s2)}
+.amw-routes button.dim{opacity:.45}
+.amw-r-s{font-size:11.5px;color:var(--muted);white-space:nowrap}
+
+/* fade lines and buses in and out instead of snapping */
+.amw .leaflet-overlay-pane path,.amw .leaflet-amwBus-pane path{transition:stroke-opacity .2s ease,fill-opacity .2s ease}
+
+/* ---------- All routes map in the side panel: map on top, routes below ---------- */
+.map-dock{padding:0}
+.amw.docked{position:relative;inset:auto;flex:1;width:auto;height:auto;min-width:0;min-height:0;max-width:none;max-height:none;resize:none;border:0;border-radius:0;box-shadow:none}
+.amw.docked .fw-bar{cursor:default}
+.amw.docked .fw-grip,.amw.docked .fw-bar .bp-pill{display:none}
+.amw .fw-bar .ck-dock-link{margin-right:2px}
+.amw.docked .amw-body{flex-direction:column}
+.amw.docked .mw-map{flex:0 0 52%;margin:12px 12px 0}
+.amw.docked .mw-leg span{display:none}
+.amw.docked .amw-side{width:auto;flex:1 1 0;border-left:0}
+.amw.docked .mw-ctl{gap:8px;padding:8px 12px}
+.amw.docked .mw-speeds button{padding:4px 4px}
+/* docked: the bus list moves into a tooltip beside the hovered route */
+.amw.docked .amw-info{display:none}
+.amw-tip{position:fixed;z-index:400;width:230px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--line-2);border-radius:12px;box-shadow:0 12px 32px rgba(15,27,43,.18)}
+.amw-tip[hidden]{display:none}
+.amw-tip p{margin:0;font-size:12px;color:var(--muted)}
+
+/* ---------- Swap tails flow ---------- */
+/* guide bar under the chart toolbar */
+.gantt.sw-on .g-swapbar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--blue-50);border-bottom:1px solid #c9d8ef;font-size:12.5px;color:var(--ink)}
+.sw-bar-t b{font-weight:700;color:var(--blue)}
+.sw-bar-hint{margin-left:6px;color:var(--muted)}
+.sw-bar-btn{height:26px;padding:0 10px;border:1px solid #c9d8ef;border-radius:7px;background:#fff;font:inherit;font-size:12px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.sw-bar-btn:hover{background:var(--s3)}
+/* rows: the first bus stands out, the rest fade */
+.gantt.sw-on .g-row[data-bus] :is(.g-lane,.g-lab>*){transition:opacity .15s}
+.gantt.sw-on .ev-trip{cursor:default}
+.gantt.sw-on .g-unas>*,.gantt.sw-on .g-addrow>*{opacity:.5}
+.gantt.sw-s0 .g-row[data-bus],.gantt.sw-s0 .g-row[data-bus] .g-lab{cursor:pointer}
+.gantt.sw-s0 .g-row[data-bus]:hover,.gantt.sw-s0 .g-row[data-bus]:hover .g-lab{background:var(--blue-50)}
+.gantt.sw-s1 .g-row[data-bus]:not(.sw-a) :is(.g-lane,.g-lab>*),.gantt.sw-s2 .g-row.sw-no :is(.g-lane,.g-lab>*),.gantt.sw-s3 .g-row[data-bus]:not(.sw-a):not(.sw-b) :is(.g-lane,.g-lab>*){opacity:.5}
+/* the swapping bus(es): a blue outline on all four sides, drawn above the row so nothing in the chart moves */
+/* the swapping bus(es): framed by .mv-frame (see Move time), so all four sides stay on screen */
+.gantt.sw-on .g-row.sw-a,.gantt.sw-on .g-row.sw-a .g-lab,.gantt.sw-s3 .g-row.sw-b,.gantt.sw-s3 .g-row.sw-b .g-lab{background:#f3f7fd}
+.gantt.sw-s1 .g-row.sw-a .g-lane{cursor:crosshair}
+.gantt.sw-s2 .g-row.sw-ok,.gantt.sw-s2 .g-row.sw-ok .g-lab{background:#ecfbf3}
+.gantt.sw-s2 .g-row.sw-warn,.gantt.sw-s2 .g-row.sw-warn .g-lab{background:#fff8e6}
+.gantt.sw-s2 .g-row.sw-ok .g-lab,.gantt.sw-s2 .g-row.sw-warn .g-lab{cursor:pointer}
+.gantt.sw-s2 .g-row.sw-no .g-lab{cursor:not-allowed}
+/* trips after the split: light tint; in the preview, moved trips are see-through with a dashed edge */
+.ev-trip.sw-after{opacity:.72;outline:2px solid rgba(46,93,168,.45);outline-offset:1px}
+.ev-trip.sw-moved{opacity:.55;box-shadow:none;outline:1.5px dashed var(--ink-2);outline-offset:1px}
+/* split line: dashed while choosing, solid once set */
+.sw-hover{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--blue);z-index:6;pointer-events:none}
+.sw-hover[hidden]{display:none}
+.sw-hover b{position:absolute;bottom:3px;left:5px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:2px 7px;border-radius:5px;background:var(--blue);color:#fff;font-size:11px;font-weight:600}
+.sw-hover b svg{width:11px;height:11px;stroke-width:3}
+.sw-hover.good{border-left-color:#059669}
+.sw-hover.good b{background:#059669}
+.sw-hover.bad{border-left-color:#e11d48}
+.sw-hover.bad b{background:#e11d48}
+.sw-split{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--blue);z-index:8;pointer-events:none}
+.sw-split b{position:sticky;top:6px;display:block;transform:translateX(-50%);margin-left:1px;width:max-content;background:var(--blue);color:#fff;font:600 10px var(--mono);padding:1px 5px;border-radius:4px}
+.sw-note{position:absolute;bottom:3px;z-index:6;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:1px 7px 1px 4px;border-radius:5px;background:var(--blue);color:#fff;font-size:11px;font-weight:600;pointer-events:none}
+.sw-note svg{width:12px;height:12px;stroke-width:2.6}
+.sw-band{position:absolute;top:0;bottom:0;background:rgba(250,204,21,.16);border-left:0;pointer-events:none}
+/* after the swap: both rows flash once */
+@keyframes swFlash{0%,55%{background:#fff1b8}100%{background:#fff}}
+.g-row.sw-flash,.g-row.sw-flash .g-lab{animation:swFlash 1s ease-out}
+/* marks: good / check / busy */
+.sw-mk{width:18px;height:18px;flex:0 0 18px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+.sw-mk svg{width:11px;height:11px;stroke-width:3}
+.sw-mk.ok{background:#d1fae5;color:#047857}
+.sw-mk.warn{background:#fef3c7;color:#b45309}
+.sw-mk.no{background:#ffe4ea;color:#be123c}
+/* right panel */
+.side-col.swapping>.bp:not(#swapPanel){display:none}
+.sw-panel{padding:0}
+.sw-ph{display:flex;align-items:flex-start;gap:8px;padding:14px 14px 10px;border-bottom:1px solid var(--line-2)}
+.sw-ph>div{flex:1;min-width:0}
+.sw-pt{font-family:var(--display);font-size:15px;font-weight:700;color:var(--ink)}
+.sw-ps{font-size:12px;color:var(--muted);margin-top:3px}
+.sw-key{display:flex;gap:14px;padding:8px 14px;font-size:11.5px;color:var(--muted);border-bottom:1px solid var(--line-2)}
+.sw-key span{display:inline-flex;align-items:center;gap:5px}
+.sw-key .sw-mk{width:15px;height:15px;flex-basis:15px}
+.sw-key .sw-mk svg{width:9px;height:9px}
+.sw-list{list-style:none;margin:0;padding:6px;flex:1;min-height:0;overflow-y:auto}
+.sw-c{width:100%;display:flex;align-items:flex-start;gap:10px;padding:8px;border:1px solid transparent;border-radius:10px;background:none;font:inherit;text-align:left;cursor:pointer}
+.sw-c:hover{background:var(--s2);border-color:var(--line-2)}
+.sw-c.ok:hover{background:#ecfbf3;border-color:#a7e9c9}
+.sw-c.warn:hover{background:#fff8e6;border-color:#f5d48a}
+.sw-c.no{opacity:.6;cursor:not-allowed}
+.sw-c.no:hover{opacity:.85}
+.sw-c-b{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sw-c-t{display:flex;align-items:baseline;gap:6px}
+.sw-c-t b{font-size:13px;font-weight:700;color:var(--ink)}
+.sw-c-t span{font-size:11.5px;color:var(--muted)}
+.sw-c-why{font-size:12px;color:var(--ink-2)}
+.sw-seg{align-self:flex-start;margin:12px 14px 0}
+.sw-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 0}
+.sw-card{border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;background:var(--s2)}
+.sw-card-h{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}
+.sw-card-h b{font-family:var(--display);font-size:15px;font-weight:700}
+.sw-card-h span{font-size:11.5px;color:var(--muted)}
+.sw-card dl{margin:0;display:flex;flex-direction:column;gap:2px}
+.sw-card dt{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.sw-card dd{margin:0;display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:12.5px;color:var(--ink-2)}
+.sw-card dd b{color:var(--ink)}
+.sw-card dd.sw-bad b{color:#b45309}
+.sw-card dd .sw-mk{width:16px;height:16px;flex-basis:16px}
+.sw-card dd .sw-mk svg{width:10px;height:10px}
+.sw-alert{display:flex;align-items:flex-start;gap:8px;margin:10px 14px 0;padding:8px 10px;border-radius:10px;background:#fff8e6;color:#92400e;font-size:12px;line-height:1.4}
+.sw-grow{flex:1}
+.sw-foot{display:flex;align-items:center;gap:8px;padding:12px 14px;border-top:1px solid var(--line-2)}
+.sw-keys{font-size:11.5px;color:var(--muted)}
+.sw-go{color:#fff;border-color:transparent}
+.sw-go.ok{background:#059669}
+.sw-go.ok:hover{background:#047857}
+.sw-go.warn{background:#d97706}
+.sw-go.warn:hover{background:#b45309}
+/* step 2 hover card */
+.sw-tip{display:flex;align-items:center;gap:8px;font-size:12px}
+.sw-tip b{font-size:13px}
+.sw-tip span{color:var(--ink-2)}
+/* "B009 is on a trip until 08:55…" */
+.sw-box{position:fixed;z-index:420;width:280px;padding:12px 14px;background:#fff;border:1px solid var(--line-2);border-radius:12px;box-shadow:0 12px 32px rgba(15,27,43,.18);font-size:12.5px;color:var(--ink-2);line-height:1.45}
+.sw-box[hidden]{display:none}
+.sw-box p{margin:0 0 10px}
+.sw-box b{color:var(--ink)}
+.sw-box-f{display:flex;justify-content:flex-end;gap:6px}
+
+/* ---------- Move time: Free move / Safe move ---------- */
+/* double-click panel: Add after trip | Move time */
+.ap-tabs{display:flex;margin:0}
+.ap-tabs button{flex:1;padding:7px 10px;font-size:12.5px}
+.mv-opt{display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 14px;border:1px solid var(--line-2);border-radius:12px;background:#fff;text-align:left;font:inherit;color:var(--ink);cursor:pointer;transition:border-color .12s,background .12s}
+.mv-opt:hover:not(:disabled),.mv-opt:focus-visible{border-color:var(--blue);background:var(--blue-50);outline:none}
+.mv-opt:disabled{cursor:not-allowed;opacity:.55}
+.mv-opt-ic{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;background:var(--s3);color:var(--ink-2)}
+.mv-opt-ic svg{width:17px;height:17px}
+.mv-opt.safe .mv-opt-ic{background:#d1fae5;color:#047857}
+.mv-opt-x{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mv-opt-x b{font-size:14px;font-weight:700}
+.mv-opt-x span{font-size:12.5px;color:var(--ink-2);line-height:1.4}
+.mv-opt-x em{font-style:normal;font-size:12px;font-weight:600;color:#be123c}
+.mv-note{margin:0;font-size:11.5px;color:var(--muted)}
+.mv-lock{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#fff1f3;color:#be123c;font-size:12.5px;font-weight:600}
+.mv-lock svg{width:15px;height:15px;flex:0 0 15px}
+/* guide bar, focus row, faded rows */
+.gantt.mv-on .g-swapbar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--blue-50);border-bottom:1px solid #c9d8ef;font-size:12.5px;color:var(--ink)}
+.gantt.mv-on .g-row[data-bus]:not(.mv-a) :is(.g-lane,.g-lab>*),.gantt.mv-on .g-unas>*,.gantt.mv-on .g-addrow>*{opacity:.5}
+.gantt.mv-on .ev-trip{cursor:default}
+/* frame: sticks to the visible part of the chart, so all four sides show while the row scrolls sideways */
+.mv-frame{position:sticky;left:0;flex:none;height:100%;box-sizing:border-box;border:2px solid var(--blue);z-index:12;pointer-events:none;box-shadow:0 20px 42px -6px rgba(46,93,168,.26),0 6px 14px rgba(46,93,168,.13)}
+.gantt.mv-safe .mv-frame{border-bottom:0}
+.gantt.mv-on .g-row.mv-a,.gantt.mv-on .g-row.mv-a .g-lab{background:#f3f7fd}
+/* the trip being moved */
+.gantt.mv-on .ev-trip.mv-t{cursor:ew-resize;z-index:8 !important;outline:2px solid var(--blue);outline-offset:1px;touch-action:none}
+.gantt.mv-on .ev-trip.mv-t:focus-visible{outline:3px solid var(--blue)}
+.ev-trip.mv-t.mv-bad{background:#e11d48 !important;outline-color:#e11d48}
+.ev-trip.mv-t.mv-amb{outline-color:#d97706;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.28) 0 5px,transparent 5px 10px)}
+.ev-trip.mv-with{outline:1.5px dashed var(--blue);outline-offset:1px}
+body.mv-drag,body.mv-drag *{cursor:ew-resize !important;user-select:none}
+.mv-lab{position:absolute;top:-11px;z-index:9;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:2px 7px;border-radius:5px;background:var(--ink);color:#fff;font-size:11px;font-weight:600;pointer-events:none;box-shadow:0 2px 6px rgba(15,27,43,.2)}
+.mv-lab em{font-style:normal;padding-left:6px;border-left:1px solid rgba(255,255,255,.4)}
+.mv-lab.bad{background:#e11d48}
+.mv-lab.amb{background:#b45309}
+/* Safe move: green band, red walls with the reason, amber where the battery can't take it, the past hatched */
+.mv-band{position:absolute;top:3px;bottom:3px;border-radius:5px;background:rgba(16,185,129,.16);box-shadow:inset 0 0 0 1px rgba(5,150,105,.35);pointer-events:none}
+.mv-amb{position:absolute;top:3px;bottom:3px;background:repeating-linear-gradient(135deg,rgba(245,158,11,.32) 0 5px,rgba(245,158,11,.14) 5px 10px);pointer-events:none}
+.mv-wall{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;border-radius:2px;background:#e11d48;z-index:6;pointer-events:none}
+.mv-wall.hit{animation:mvWall .5s ease-out 2}
+@keyframes mvWall{0%,100%{box-shadow:0 0 0 0 rgba(225,29,72,0)}40%{box-shadow:0 0 0 5px rgba(225,29,72,.35)}}
+.mv-why{position:absolute;bottom:2px;z-index:9;white-space:nowrap;padding:1px 6px;border-radius:4px;background:#fff1f3;border:1px solid #fecdd3;color:#be123c;font-size:10.5px;font-weight:600;pointer-events:none}
+.mv-why.l{transform:translateX(-100%);margin-left:-6px}
+.mv-why.r{margin-left:6px}
+.mv-why.hit{background:#e11d48;border-color:#e11d48;color:#fff}
+.mv-past{position:absolute;top:0;bottom:0;left:0;background:repeating-linear-gradient(135deg,rgba(100,116,139,.18) 0 5px,rgba(100,116,139,.05) 5px 10px);pointer-events:none}
+.mv-past span{position:absolute;right:6px;top:2px;font-size:10px;font-weight:600;color:var(--muted);white-space:nowrap}
+/* the action bar: attached under the row, stays in view when the chart scrolls sideways */
+.mv-act{position:sticky;left:0;z-index:15;box-shadow:0 24px 40px -12px rgba(46,93,168,.27);display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:8px 12px;background:#fff;border:2px solid var(--blue);border-top:1px solid #c9d8ef;font-size:12.5px;color:var(--ink-2)}
+.mv-act-t b{color:var(--ink)}
+.mv-act-p{color:var(--muted)}
+.mv-act-w{color:#b45309;font-weight:600}
+.mv-later{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.mv-later input{width:15px;height:15px;margin:0;accent-color:var(--blue)}
+.mv-act .btn{height:30px}
+/* overlapping trips on one bus: a white gap and a red ring around each, plus a red strip under the overlap */
+.ev-trip.ov{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #e11d48}
+.ev-ovz{position:absolute;top:31px;height:4px;border-radius:2px;background:repeating-linear-gradient(135deg,#e11d48 0 4px,#fda4af 4px 8px);pointer-events:none}
+
+/* ---------- Plan dropdown: version (Working copy / Optimised) picked in a submenu, shown as a tag on the button ---------- */
+.ver-tag{display:inline-flex;align-items:center;gap:5px;flex:none;padding:2px 8px;border-radius:999px;background:#FFF1E8;color:#B4480F;font-size:11.5px;font-weight:600;white-space:nowrap}
+.ver-tag .dirty-dot{width:6px;height:6px}
+.ver-tag.clean{background:var(--s3);color:var(--ink-2)}
+.plan-menu .sub-menu{right:auto;left:calc(100% + 12px);width:260px}
+.plan-menu .mi-sub::before{right:auto;left:100%;width:18px}
+.plan-menu .mi-sub>.mi .mi-chev{flex:none}
+.mi-ver{font-weight:600;color:var(--blue)}
+.ver-ic{width:8px;height:8px;flex:none;border-radius:50%;margin:0 2px}
+.ver-ic.dirty{background:var(--orange)}
+.ver-ic.clean{background:#94a3b8}

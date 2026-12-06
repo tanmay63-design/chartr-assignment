@@ -107,6 +107,8 @@
   const st = { layer: 'route', group: 'none', sort: 'pull_out', q: '', ppm: 2, playhead: 270,
     selBus: null, selTrip: null, uView: 'min', cut: false, retime: false };
   const T0 = 120, T1 = 1590;
+  let sw = null;       // Swap tails flow in progress (see "Swap tails" below), or null
+  let swUndo = null;   // undo for the last swap (toast button or Ctrl+Z)
   let chgOpen = null;   // open charging popover: { bus, i }
   let hasView = () => false;   // does this bus have an open map or floating window? (set once those exist)
   const LAB = 196;
@@ -191,12 +193,21 @@
     </div>`;
   }
   function rowHTML(b) {
+    b = mvView(swView(b));   // Swap tails, step 3: the bus's day after the swap · Move time: the day with the trip moved
     if (b.isNew && !b.trips) return newRowHTML(b);
+    // trips that overlap on the same bus (e.g. after a free move): each gets its own ring; the moved trip sits on top
+    // (else the later one does). z stays under the sticky bus names (10).
+    const tr = b.events.filter(e => e.kind === 'trip').sort((p, q) => p.start - q.start), ovSet = new Set();
+    let ovz = '';
+    tr.forEach((p, k) => tr.slice(k + 1).forEach(q => { if (q.start < p.end) {
+      ovSet.add(p); ovSet.add(q);
+      ovz += `<div class="ev-ovz" style="left:${x(q.start).toFixed(1)}px;width:${(x(Math.min(p.end, q.end)) - x(q.start)).toFixed(1)}px" title="Trips overlap ${hm(q.start)}–${hm(Math.min(p.end, q.end))}"></div>`;
+    } }));
     const ev = b.events.map((e, i) => {
       const l = x(e.start), w = Math.max(2, x(e.end) - l), pos = `left:${l.toFixed(1)}px;width:${w.toFixed(1)}px`;
       if (e.kind === 'trip') {
-        const sel = (st.selTrip === e.trip ? ' sel' : '') + (e.added ? ' added' : '') + (e.bad ? ' bad' : '');
-        return `<div class="ev-trip${sel}" data-trip="${e.trip}" data-start="${e.start}" data-end="${e.end}" style="${pos};background:${tripColor(e)}" aria-label="${esc(e.route)} ${e.dir > 0 ? 'UP' : 'DOWN'} · ${hm(e.start)} to ${hm(e.end)} · ${e.pax} pax · load ${pct(e.lf)}">${w > 30 ? esc(tripLabel(e)) : ''}</div>`;
+        const sel = (st.selTrip === e.trip ? ' sel' : '') + (e.added ? ' added' : '') + (e.bad ? ' bad' : '') + (e._moved ? ' sw-moved' : '') + (ovSet.has(e) ? ' ov' : '');
+        return `<div class="ev-trip${sel}" data-trip="${e.trip}" data-start="${e.start}" data-end="${e.end}" style="${pos};background:${tripColor(e)}${ovSet.has(e) ? `;z-index:${e.retimed ? 8 : 5}` : ''}" aria-label="${esc(e.route)} ${e.dir > 0 ? 'UP' : 'DOWN'} · ${hm(e.start)} to ${hm(e.end)} · ${e.pax} pax · load ${pct(e.lf)}">${w > 30 ? esc(tripLabel(e)) : ''}</div>`;
       }
       const gap = `data-bus="${b.id}" data-i="${i}"`;   // hover card: see gapTip()
       if (e.kind === 'deadhead') return `<div class="ev-dh ev-gap" style="${pos}" ${gap}></div>`;
@@ -206,7 +217,7 @@
       if (e.kind === 'break') return `<div class="ev-brk ev-gap" style="${pos}" ${gap}>${w > 34 ? 'Break' : ''}</div>`;
       if (e.kind === 'charge') return `<div class="ev-chg${chgOpen && chgOpen.bus === b.id && chgOpen.i === i ? ' sel' : ''}" style="${pos}" data-bus="${b.id}" data-i="${i}" role="button" tabindex="0" aria-label="Charge on charger #${e.charger}, ${hm(e.start)} to ${hm(e.end)}. Open details">${w > 16 ? ZAP : ''}${w > 38 ? '#' + e.charger : ''}</div>`;
       return '';
-    }).join('');
+    }).join('') + ovz;
     const y = s => (1 + (1 - Math.max(0, Math.min(1, s))) * 12).toFixed(1);
     const soc = `<svg class="soc" width="${W()}" height="14" style="width:${W()}px;height:14px"><line x1="0" x2="${W()}" y1="${y(MIN_SOC)}" y2="${y(MIN_SOC)}" stroke="#ee4f73" stroke-dasharray="2 3" stroke-width=".8"/><polyline fill="none" stroke="#12b981" stroke-width="1.4" points="${b.soc.map(([m, s]) => x(m).toFixed(1) + ',' + y(s)).join(' ')}"/><line class="soc-guide" y1="0" y2="14"/><circle class="soc-dot" r="2.6"/><rect class="soc-hit" x="${x(b.first).toFixed(1)}" y="0" width="${Math.max(0, x(b.last) - x(b.first)).toFixed(1)}" height="14" data-bus="${b.id}"/></svg>`;
     const on = st.selBus === b.id || st.panelBus === b.id || hasView(b.id);   // several buses can be open at once
@@ -400,8 +411,9 @@
     const q = st.q.trim().toLowerCase();
     let list = buses.filter(b => !q || b.id.toLowerCase().includes(q) ||
       b.events.some(e => e.kind === 'trip' && (e.route.toLowerCase().includes(q) || e.trip.toLowerCase().includes(q))));
-    const by = { pull_out: (a, b) => (a.first ?? 1e9) - (b.first ?? 1e9), id: (a, b) => a.id.localeCompare(b.id),
-      util: (a, b) => b.util - a.util, trips: (a, b) => b.trips - a.trips }[st.sort];
+    const k = b => b.keep || b;   // a bus whose trip was moved keeps its place in the list
+    const by = { pull_out: (a, b) => (k(a).first ?? 1e9) - (k(b).first ?? 1e9), id: (a, b) => a.id.localeCompare(b.id),
+      util: (a, b) => k(b).util - k(a).util, trips: (a, b) => b.trips - a.trips }[st.sort];
     return list.sort(by);
   }
 
@@ -461,6 +473,8 @@
     bindInner();
     if (typeof paintBus === 'function') paintBus();
     if (typeof paintFloats === 'function') paintFloats();
+    if (sw) swPaint();
+    if (mv) mvPaint();
   }
 
   function bindInner() {
@@ -610,6 +624,8 @@
   let socHover = null;
   const clearSocHover = () => { if (socHover) { socHover.classList.remove('hover'); socHover = null; } };
   inner.addEventListener('mousemove', ev => {
+    if (sw) { swMove(ev); return; }
+    if (mv) { tip.hidden = true; return; }
     if (drag && drag.moved) { tip.hidden = true; return; }
     const sh = ev.target.closest('.soc-hit');
     if (sh) {
@@ -655,7 +671,7 @@
     }
     tip.hidden = false; place(tip, ev.clientX, ev.clientY, 14);
   });
-  inner.addEventListener('mouseleave', () => { tip.hidden = true; clearSocHover(); tip.classList.remove('bt'); });
+  inner.addEventListener('mouseleave', () => { tip.hidden = true; clearSocHover(); tip.classList.remove('bt'); const hv = inner.querySelector('.sw-hover'); if (hv) hv.hidden = true; });
 
   function batterySpark(b, e) {
     const SW = 288, SH = 64, X = m => (m - T0) / (T1 - T0) * SW, Y = s => 4 + (1 - s) * (SH - 8);
@@ -717,10 +733,10 @@
   let toastT;
   const say = msg => { toast.classList.remove('act'); toast.textContent = msg; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 2600); };
   // Toast with an Undo button (stays a little longer)
-  function sayUndo(msg, undo) {
+  function sayUndo(msg, undo, ms = 7000) {
     toast.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-undo">Undo</button>`;
     toast.classList.add('on', 'act'); clearTimeout(toastT);
-    toastT = setTimeout(() => toast.classList.remove('on', 'act'), 7000);
+    toastT = setTimeout(() => toast.classList.remove('on', 'act'), ms);
     toast.querySelector('.toast-undo').addEventListener('click', () => { toast.classList.remove('on', 'act'); undo(); });
   }
 
@@ -788,7 +804,7 @@
   const dgUp = () => dgEnd(true), dgCancel = () => dgEnd(false);
   const dgKey = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); dgEnd(false); say('Drag cancelled.'); } };
   inner.addEventListener('pointerdown', ev => {
-    const u = ev.target.closest('.u-trip'); if (!u || ev.button !== 0) return;
+    const u = ev.target.closest('.u-trip'); if (!u || ev.button !== 0 || sw || mv) return;
     const t = unassigned.find(v => v.uid === +u.dataset.u); if (!t) return;
     ev.preventDefault();
     drag = { t, sx: ev.clientX, sy: ev.clientY, moved: false, bus: null, res: null };
@@ -913,6 +929,7 @@
   const CM_IC = {
     details: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></svg>',
     battery: '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M6 11v2M10 11v2"/></svg>',
+    swap: '<svg viewBox="0 0 24 24"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>',
     map: '<svg viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15M9 3.236v15"/></svg>'
   };
   const cmView = (act, ic, label) => `<button type="button" role="menuitem" class="cm-i cm-ic" data-act="${act}">${CM_IC[ic]}${label}</button>`;
@@ -921,7 +938,8 @@
     const bus = lab.dataset.select;
     cmFor = { bus, trip: null };
     cm.innerHTML = `<div class="cm-head">${bus}</div>` +
-      cmView('view', 'details', 'View details') + cmView('battery', 'battery', 'View battery details') + cmView('map', 'map', 'View on map');
+      cmView('view', 'details', 'View details') + cmView('battery', 'battery', 'View battery details') + cmView('map', 'map', 'View on map') +
+      `<div class="cm-sep"></div>` + cmView('swaptail', 'swap', 'Swap With Another Bus');
     cm.hidden = false; tip.hidden = true; closeChg();
     place(cm, cx, cy, 4);
     cm.querySelector('.cm-i').focus({ preventScroll: true });
@@ -970,6 +988,7 @@
     if (refocus && t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
   }
   inner.addEventListener('contextmenu', ev => {
+    if (sw || mv) { ev.preventDefault(); return; }   // no menus while swapping or moving a trip
     const lab = ev.target.closest('.g-row .g-lab[data-select]');
     if (lab) { ev.preventDefault(); openBusCm(lab, ev.clientX, ev.clientY); return; }
     const trip = ev.target.closest('.ev-trip'); if (!trip) return;
@@ -989,6 +1008,7 @@
     if (b.dataset.act === 'view') { if (st.panelBus !== bus) openBus(bus); return; }
     if (b.dataset.act === 'battery') { openBat(bus); return; }
     if (b.dataset.act === 'map') { openMap(bus); return; }
+    if (b.dataset.act === 'swaptail') { swStart(bus); return; }
     const msg = {
       fix: `Trip ${trip} locked to ${bus}. The next re-plan keeps it there.`,
       pin: `${bus} pinned. The next re-plan leaves its day as it is.`,
@@ -999,6 +1019,7 @@
     }[b.dataset.act];
     if (b.dataset.act === 'range') { el('rangeBtn').click(); return; }
     if (b.dataset.act === 'unassign') { unassignTrip(bus, trip); return; }
+    if (b.dataset.act === 'pin') pinned.add(bus);
     const logTxt = { fix: `Locked ${trip} to ${bus}`, pin: `Pinned ${bus}`, oos: `${bus} out of service from ${now}` }[b.dataset.act];
     if (logTxt) logEdit(b.dataset.act === 'oos' ? 'oos' : b.dataset.act === 'pin' ? 'pin' : 'lock', logTxt, bus);
     say(msg + ' (Prototype: nothing changes.)');
@@ -1014,15 +1035,332 @@
   el('gScroll').addEventListener('scroll', () => closeCm(false));
   window.addEventListener('blur', () => closeCm(false));
 
+
+  // ---------- Swap tails: swap the rest of the day between two buses ----------
+  // Right-click a bus name → "Swap With Another Bus" (or the Swap tails button).
+  // Step 1: pick where the first bus's day splits (only in a gap between trips).
+  // Step 2: pick the second bus, best first (✓ good · ! check · × busy).
+  // Step 3: preview both new days, then Swap. Undo from the toast or Ctrl+Z.
+  const SW_GAP = { layover: 1, deadhead: 1, break: 1, park: 1 };
+  const SW_MK = {
+    ok: '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+    warn: '<svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5h.01"/></svg>',
+    no: '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>'
+  };
+  const swMark = k => `<i class="sw-mk ${k}" aria-hidden="true">${SW_MK[k]}</i>`;
+  const busById = id => buses.find(v => v.id === id);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  // the times a bus can be split: gaps that have a trip before and a trip after
+  function swGaps(b) {
+    const trips = b.events.filter(e => e.kind === 'trip'); if (trips.length < 2) return [];
+    const firstEnd = trips[0].end, lastStart = trips[trips.length - 1].start;
+    return b.events.filter(e => SW_GAP[e.kind] && e.start >= firstEnd && e.end <= lastStart &&
+      !trips.some(t => t.start < e.end && t.end > e.start)).map(e => [e.start, e.end]);
+  }
+  // nearest allowed split to minute h
+  function swSnap(b, h) {
+    const g = swGaps(b); if (!g.length) return null;
+    const inG = g.find(([s0, s1]) => h >= s0 && h <= s1);
+    if (inG) return { m: Math.max(inG[0], Math.min(inG[1], Math.round(h))), ok: true };
+    let m = g[0][0], d = 1e9;
+    g.forEach(pair => pair.forEach(v => { if (Math.abs(v - h) < d) { d = Math.abs(v - h); m = v; } }));
+    const at = b.events.find(v => v.start <= h && h < v.end);
+    return { m, ok: false, why: at && at.kind === 'trip' ? 'during a trip' : at && at.kind === 'charge' ? 'during a charge' : 'here' };
+  }
+  const tripsAfter = (b, m) => b.events.filter(e => e.kind === 'trip' && e.start >= m).length;
+  // ---- the swap itself: everything from minute m on changes bus ----
+  function swCut(events, m) {   // split the part that spans m (a wait, an empty drive…) into before and after
+    const out = [];
+    events.forEach(e => { if (e.start < m && m < e.end) out.push({ ...e, end: m }, { ...e, start: m }); else out.push(e); });
+    return out;
+  }
+  // rough battery: keep the bus's own level up to m, then follow the other bus's ups and downs
+  function swSoc(own, other, m) {
+    const sOwn = socAt({ soc: own }, m), sOther = socAt({ soc: other }, m);
+    const pts = own.filter(p => p[0] < m); pts.push([m, sOwn]);
+    let cur = sOwn, prev = sOther;
+    other.filter(p => p[0] > m).forEach(([t, v]) => { cur = Math.min(1, cur + (v - prev)); prev = v; pts.push([t, cur]); });
+    return pts;
+  }
+  function swDay(events, soc) {
+    const trips = events.filter(e => e.kind === 'trip');
+    const first = events.length ? events[0].start : null, last = events.length ? events[events.length - 1].end : null;
+    const busy = trips.reduce((a, e) => a + e.end - e.start, 0);
+    const dh = events.filter(e => e.kind === 'deadhead' || e.kind === 'pull_out' || e.kind === 'pull_in').reduce((a, e) => a + e.end - e.start, 0);
+    return { events, soc, first, last, trips: trips.length, util: last > first ? busy / (last - first) : 0, dh, minSoc: Math.min(...soc.map(q => q[1])) };
+  }
+  function swCompute(A, B, m, mark) {
+    const ea = swCut(A.events, m), eb = swCut(B.events, m);
+    const moved = list => mark ? list.map(e => ({ ...e, _moved: true })) : list;
+    return {
+      A: swDay([...ea.filter(e => e.start < m), ...moved(eb.filter(e => e.start >= m))], swSoc(A.soc, B.soc, m)),
+      B: swDay([...eb.filter(e => e.start < m), ...moved(ea.filter(e => e.start >= m))], swSoc(B.soc, A.soc, m))
+    };
+  }
+  // ---- how good is bus B as the second bus, split at m ----
+  function swEval(B, m) {
+    const A = busById(sw.a);
+    const BUSY = { trip: 'on a trip', charge: 'charging', pull_out: 'leaving the depot', pull_in: 'going back to the depot' };
+    const at = B.events.filter(v => v.start <= m && m < v.end);
+    const now = at.find(v => v.kind === 'trip') || at.find(v => BUSY[v.kind]) || at[0];
+    if (!now || m < B.first || m >= B.last) return { id: B.id, mark: 'no', why: `Not on the road at ${hm(m)}`, busy: null };
+    if (BUSY[now.kind]) { const w = BUSY[now.kind]; return { id: B.id, mark: 'no', why: `${w[0].toUpperCase() + w.slice(1)} until ${hm(now.end)}`, busy: w, until: now.end }; }
+    const r = swCompute(A, B, m, false), low = Math.min(r.A.minSoc, r.B.minSoc), who = r.A.minSoc <= r.B.minSoc ? A.id : B.id;
+    const ra = (A.events.find(e => e.kind === 'trip' && e.start >= m) || {}).route;
+    const rb = (B.events.filter(e => e.kind === 'trip' && e.end <= m).pop() || {}).route;
+    const base = { id: B.id, res: r, low };
+    if (low < MIN_SOC) return { ...base, mark: 'warn', why: `Free, but ${who} falls to ${pct(low)} battery` };
+    if (low < MIN_SOC + .05) return { ...base, mark: 'warn', why: `Free, but battery gets close: ${pct(low)}` };
+    if (ra && rb && ra !== rb) return { ...base, mark: 'warn', why: `Free, but on route ${rb}, not ${ra}` };
+    return { ...base, mark: 'ok', why: `Free at ${hm(m)} · both stay above ${pct(MIN_SOC)}` };
+  }
+  function swEvalAll() {
+    const order = { ok: 0, warn: 1, no: 2 };
+    sw.evals = buses.filter(b => b.id !== sw.a && !b.isNew && b.trips).map(b => swEval(b, sw.split))
+      .sort((p, q) => order[p.mark] - order[q.mark] || (q.low || 0) - (p.low || 0) || (p.until || 9e9) - (q.until || 9e9) || p.id.localeCompare(q.id));
+  }
+  const swEvalOf = id => sw.evals && sw.evals.find(v => v.id === id);
+  // step 3 shows the new days on the two rows
+  function swView(b) { return sw && sw.step === 3 && sw.view === 'after' && sw.prev && sw.prev[b.id] ? sw.prev[b.id] : b; }
+
+  // ---- moving between steps ----
+  function swStart(id) {
+    if (mv) mvExit();
+    closeCm(false); swBoxClose(); tip.hidden = true;
+    if (id) {
+      const A = busById(id);
+      if (!A || A.isNew || !swGaps(A).length) { say(`${id} needs at least two trips with a gap between them to split its day.`); return; }
+    }
+    sw = { step: id ? 1 : 0, a: id, split: null, hover: null, b: null, view: 'after', evals: null, prev: null };
+    el('swapBtn').setAttribute('aria-pressed', 'true');
+    render();
+    if (id) { const row = inner.querySelector(`.g-row[data-bus="${id}"]`); if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  }
+  // keep the split line in the middle of the chart: the side panel opening makes the chart narrower
+  // one scroll for both directions (two smooth scrolls at once cancel each other): also brings a bus row into view
+  function swCentre(busId) {
+    if (!sw || sw.split == null) return;
+    requestAnimationFrame(() => {
+      const to = { left: Math.max(0, x(sw.split) - (scroller.clientWidth - LAB) / 2), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' };
+      const row = busId && inner.querySelector(`.g-row[data-bus="${busId}"]`);
+      if (row) {
+        const top = row.offsetTop, head = 28 + 8;   // keep it below the sticky time axis
+        if (top - head < scroller.scrollTop) to.top = top - head;
+        else if (top + row.offsetHeight > scroller.scrollTop + scroller.clientHeight) to.top = top + row.offsetHeight - scroller.clientHeight + 8;
+      }
+      scroller.scrollTo(to);
+    });
+  }
+  function swSetSplit(m) {
+    sw.split = m; sw.step = 2; sw.b = null; sw.prev = null; swEvalAll(); render(); swCentre();
+    if (kbInput) { const f = el('swapPanel').querySelector('[data-sw-pick]'); if (f) f.focus(); }
+  }
+  function swPick(id, anchor) {
+    const v = swEvalOf(id); if (!v) return;
+    if (v.mark === 'no') { swBox(v, anchor); return; }
+    swBoxClose();
+    const A = busById(sw.a), B = busById(id), r = swCompute(A, B, sw.split, true);
+    sw.b = id; sw.step = 3; sw.view = 'after';
+    sw.prev = { [A.id]: { ...A, ...r.A }, [B.id]: { ...B, ...r.B } };
+    render(); swCentre(id);
+    if (kbInput) el('swapPanel').querySelector('[data-sw="go"]').focus();
+  }
+  function swBack() {
+    swBoxClose();
+    if (sw.step === 3) { sw.step = 2; sw.b = null; sw.prev = null; }
+    else if (sw.step === 2) { sw.step = 1; }
+    render();
+  }
+  function swExit() {
+    if (!sw) return;
+    sw = null; swBoxClose(); tip.hidden = true;
+    el('swapBtn').setAttribute('aria-pressed', 'false');
+    el('gantt').classList.remove('sw-on', 'sw-s0', 'sw-s1', 'sw-s2', 'sw-s3');
+    el('swapPanel').hidden = true; el('swapPanel').innerHTML = ''; syncSide();
+    render();
+  }
+  function swApply() {
+    const A = busById(sw.a), B = busById(sw.b), m = sw.split, r = swCompute(A, B, m, false);
+    const KEYS = ['events', 'soc', 'first', 'last', 'trips', 'util', 'dh', 'minSoc'];
+    const before = [A, B].map(b => Object.fromEntries(KEYS.map(k => [k, b[k]])));
+    Object.assign(A, r.A); Object.assign(B, r.B);
+    const what = `${A.id} ↔ ${B.id} from ${hm(m)}`;
+    swExit(); renderKpis(); swFlash([A.id, B.id]);
+    logEdit('swap', `Swapped ${what}`, A.id);
+    const undo = () => {
+      if (swUndo !== undo) return;
+      swUndo = null; toast.classList.remove('on', 'act');
+      Object.assign(A, before[0]); Object.assign(B, before[1]);
+      render(); renderKpis(); swFlash([A.id, B.id]);
+      logEdit('undo', `Undo: Swapped ${what}`, A.id);
+      say(`Swap undone. ${A.id} and ${B.id} are back as they were.`);
+    };
+    swUndo = undo;
+    sayUndo(`Swapped ${A.id} and ${B.id} from ${hm(m)}`, undo, 8000);
+  }
+  function swFlash(ids) {
+    ids.forEach(id => {
+      const row = inner.querySelector(`.g-row[data-bus="${id}"]`); if (!row) return;
+      row.classList.remove('sw-flash'); void row.offsetWidth; row.classList.add('sw-flash');
+      setTimeout(() => row.classList.remove('sw-flash'), 1100);
+    });
+  }
+
+  // ---- drawing (runs after every render while swapping) ----
+  function swBar() {
+    const A = sw.a, btn = (k, t) => `<button type="button" class="sw-bar-btn" data-sw="${k}">${t}</button>`;
+    const txt = sw.step === 0 ? '<b>Swap tails</b> · Click the bus whose day you want to split'
+      : sw.step === 1 ? `<b>Step 1 of 3</b> · Choose where ${A}'s day should split <span class="sw-bar-hint">Click a gap between two trips</span>`
+      : sw.step === 2 ? `<b>Step 2 of 3</b> · Choose the bus to swap with <span class="sw-bar-hint">In the list on the right, or click its name</span>`
+      : `<b>Step 3 of 3</b> · Check the result <span class="sw-bar-hint">Nothing changes until you press Swap</span>`;
+    el('swapBar').innerHTML = `<span class="sw-bar-t">${txt}</span><span class="grow"></span>${sw.step >= 2 ? btn('back', 'Back') : ''}${btn('cancel', 'Cancel')}`;
+  }
+  function swPanel() {
+    const p = el('swapPanel');
+    if (sw.step < 2) { p.hidden = true; p.innerHTML = ''; syncSide(); return; }
+    const A = busById(sw.a), m = sw.split, x0 = `<button type="button" class="cp-x" data-sw="cancel" aria-label="Cancel the swap"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
+    if (sw.step === 2) {
+      const n = { ok: 0, warn: 0, no: 0 }; sw.evals.forEach(v => n[v.mark]++);
+      p.innerHTML = `<div class="sw-ph"><div><div class="sw-pt">Swap ${A.id}'s day from ${hm(m)} with…</div>
+          <div class="sw-ps">${plural(tripsAfter(A, m), 'trip')} move. Best buses first.</div></div>${x0}</div>
+        <div class="sw-key"><span>${swMark('ok')}Good · ${n.ok}</span><span>${swMark('warn')}Check · ${n.warn}</span><span>${swMark('no')}Busy · ${n.no}</span></div>
+        <ul class="sw-list">${sw.evals.map(v => { const b = busById(v.id); return `<li><button type="button" class="sw-c ${v.mark}" data-sw-pick="${v.id}"${v.mark === 'no' ? ' aria-disabled="true"' : ''}>
+          ${swMark(v.mark)}<span class="sw-c-b"><span class="sw-c-t"><b>${v.id}</b><span>${esc(b.type)} · ${hm(b.first)}–${hm(b.last)}</span></span><span class="sw-c-why">${esc(v.why)}</span></span></button></li>`; }).join('')}</ul>`;
+    } else {
+      const B = busById(sw.b), nA = sw.prev[A.id], nB = sw.prev[B.id];
+      const card = (o, n) => {
+        const ok = n.minSoc >= MIN_SOC;
+        return `<div class="sw-card"><div class="sw-card-h"><b>${o.id}</b><span>${esc(o.type)}</span></div>
+          <dl><dt>Trips</dt><dd>${o.trips} → <b>${n.trips}</b></dd>
+          <dt>Ends</dt><dd>${hm(o.last)} → <b>${hm(n.last)}</b></dd>
+          <dt>Lowest battery</dt><dd class="${ok ? '' : 'sw-bad'}">${pct(o.minSoc)} → <b>${pct(n.minSoc)}</b>${swMark(ok ? 'ok' : 'warn')}</dd></dl></div>`;
+      };
+      const low = [[A, nA], [B, nB]].filter(([, n]) => n.minSoc < MIN_SOC);
+      p.innerHTML = `<div class="sw-ph"><div><div class="sw-pt">Swap ${A.id} and ${B.id} from ${hm(m)}?</div>
+          <div class="sw-ps">${A.id} gives ${plural(tripsAfter(A, m), 'trip')} and takes ${plural(tripsAfter(B, m), 'trip')}.</div></div>${x0}</div>
+        <div class="seg sw-seg" role="group" aria-label="Show the chart">
+          <button type="button" data-sw-view="before" class="${sw.view === 'before' ? 'on' : ''}" aria-pressed="${sw.view === 'before'}">Before</button>
+          <button type="button" data-sw-view="after" class="${sw.view === 'after' ? 'on' : ''}" aria-pressed="${sw.view === 'after'}">After</button></div>
+        <div class="sw-cards">${card(A, nA)}${card(B, nB)}</div>
+        ${low.length ? `<div class="sw-alert">${swMark('warn')}<span>${low.map(([b, n]) => `${b.id} falls to ${pct(n.minSoc)}`).join(' and ')}, below the ${pct(MIN_SOC)} limit.</span></div>` : ''}
+        <div class="sw-grow"></div>
+        <div class="sw-foot"><span class="sw-keys">Enter swaps · Esc cancels</span><span class="grow"></span>
+          <button type="button" class="btn" data-sw="cancel">Cancel</button>
+          <button type="button" class="btn sw-go ${low.length ? 'warn' : 'ok'}" data-sw="go">${low.length ? 'Swap anyway' : 'Swap'}</button></div>`;
+    }
+    p.hidden = false; syncSide();
+  }
+  function swPaint() {
+    const g = el('gantt');
+    g.classList.add('sw-on'); [0, 1, 2, 3].forEach(k => g.classList.toggle('sw-s' + k, sw.step === k));
+    swBar(); swPanel();
+    inner.querySelectorAll('.g-row[data-bus]').forEach(row => {
+      const id = row.dataset.bus, v = sw.step === 2 && swEvalOf(id);
+      row.classList.toggle('sw-a', id === sw.a);
+      row.classList.toggle('sw-b', id === sw.b);
+      ['ok', 'warn', 'no'].forEach(k => row.classList.toggle('sw-' + k, !!v && v.mark === k));
+      // the swapping bus(es): the same blue frame + shadow as Move time, sized to the visible chart
+      if (id === sw.a || (sw.step === 3 && id === sw.b)) { const vw = scroller.clientWidth; row.insertAdjacentHTML('afterbegin', `<div class="mv-frame" style="width:${vw}px;margin-right:-${vw}px" aria-hidden="true"></div>`); }
+    });
+    const m = sw.split, rowA = sw.a && inner.querySelector(`.g-row[data-bus="${sw.a}"]`);
+    // trips that will move: tinted (step 1–2 on the first bus; step 3 "Before" on both)
+    if (m != null && (sw.step <= 2 || sw.view === 'before'))
+      [sw.a, sw.step === 3 ? sw.b : null].forEach(id => { const row = id && inner.querySelector(`.g-row[data-bus="${id}"]`);
+        if (row) row.querySelectorAll('.ev-trip').forEach(t => t.classList.toggle('sw-after', +t.dataset.start >= m)); });
+    if (m != null && sw.step >= 1) {
+      inner.insertAdjacentHTML('beforeend', `<div class="sw-split" style="left:${LAB + x(m)}px"><b>Split ${hm(m)}</b></div>`);
+      // the part of the day that changes bus: a soft yellow band behind the trips
+      [sw.a, sw.step === 3 ? sw.b : null].forEach(id => { const row = id && inner.querySelector(`.g-row[data-bus="${id}"]`);
+        if (row) row.querySelector('.g-lane').insertAdjacentHTML('afterbegin', `<div class="sw-band" style="left:${x(m)}px;width:${Math.max(0, W() - x(m))}px"></div>`); });
+      if (rowA && sw.step <= 2) rowA.querySelector('.g-lane').insertAdjacentHTML('beforeend', `<span class="sw-note" style="left:${x(m) + 4}px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Swapping ${sw.a} from here · ${plural(tripsAfter(busById(sw.a), m), 'trip')} will move</span>`);
+    }
+    if (rowA && sw.step === 1) rowA.querySelector('.g-lane').insertAdjacentHTML('beforeend', '<div class="sw-hover" hidden><b></b></div>');
+  }
+  // step 1: a dashed line follows the mouse on the first bus, snapping to gaps
+  function swMove(ev) {
+    if (sw.step === 2) {
+      const row = ev.target.closest('.g-row[data-bus]'), v = row && swEvalOf(row.dataset.bus);
+      if (!v) { tip.hidden = true; return; }
+      tip.classList.remove('ut', 'bt'); tip.classList.add('tt');
+      if (tip.dataset.key !== 'sw:' + v.id) { tip.dataset.key = 'sw:' + v.id; tip.innerHTML = `<div class="sw-tip">${swMark(v.mark)}<b>${v.id}</b><span>${esc(v.why)}</span></div>${v.mark === 'no' ? '' : '<div class="cp-hint">Click its name to pick it</div>'}`; }
+      tip.hidden = false; place(tip, ev.clientX, ev.clientY, 14); return;
+    }
+    tip.hidden = true;
+    if (sw.step !== 1) return;
+    const hv = inner.querySelector('.sw-hover'); if (!hv) return;
+    const row = ev.target.closest('.g-row[data-bus]');
+    if (!row || row.dataset.bus !== sw.a || ev.target.closest('.g-lab')) { hv.hidden = true; sw.hover = null; return; }
+    const r = row.querySelector('.g-lane').getBoundingClientRect(), A = busById(sw.a);
+    const s0 = swSnap(A, T0 + (ev.clientX - r.left) / st.ppm); if (!s0) return;
+    sw.hover = s0;
+    hv.hidden = false; hv.style.left = x(s0.m) + 'px'; hv.classList.toggle('bad', !s0.ok); hv.classList.toggle('good', s0.ok);
+    hv.querySelector('b').innerHTML = s0.ok
+      ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Good place to split · ${hm(s0.m)} · click to swap the last ${plural(tripsAfter(A, s0.m), 'trip')}`
+      : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Can't split ${s0.why} · nearest gap ${hm(s0.m)}`;
+  }
+  // clicks on the chart belong to the swap while it runs (trip menus, drag, panels are off)
+  inner.addEventListener('click', ev => {
+    if (!sw || ev.target.closest('#unasToggle, #lanesBtn, #gAxis')) return;
+    ev.stopPropagation(); ev.preventDefault();
+    const row = ev.target.closest('.g-row[data-bus]'); if (!row) return;
+    const id = row.dataset.bus;
+    if (sw.step === 0) { swStart(id); return; }
+    if (sw.step === 1 && id === sw.a && sw.hover && !ev.target.closest('.g-lab')) { swSetSplit(sw.hover.m); return; }
+    if (sw.step === 2 && id !== sw.a && ev.target.closest('.g-lab')) swPick(id, row.querySelector('.g-lab'));
+  }, true);
+  el('swapBar').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-sw]'); if (!b) return;
+    if (b.dataset.sw === 'cancel') swExit(); else if (b.dataset.sw === 'back') swBack();
+  });
+  el('swapPanel').addEventListener('click', ev => {
+    const pick = ev.target.closest('[data-sw-pick]');
+    if (pick) { swPick(pick.dataset.swPick, pick); return; }
+    const v = ev.target.closest('[data-sw-view]');
+    if (v) { sw.view = v.dataset.swView; render(); if (kbInput) el('swapPanel').querySelector(`[data-sw-view="${sw.view}"]`).focus(); return; }
+    const b = ev.target.closest('[data-sw]'); if (!b) return;
+    if (b.dataset.sw === 'cancel') swExit(); else if (b.dataset.sw === 'go') swApply();
+  });
+  // "B009 is on a trip until 08:55. Move the split to 08:55 for both buses?"
+  const swBoxEl = document.createElement('div'); swBoxEl.className = 'sw-box'; swBoxEl.hidden = true; swBoxEl.setAttribute('role', 'dialog'); swBoxEl.setAttribute('aria-label', 'Bus is busy');
+  document.body.appendChild(swBoxEl);
+  function swBox(v, anchor) {
+    const A = busById(sw.a);
+    const m2 = v.until, aFree = m2 != null && swGaps(A).some(([s0, s1]) => m2 >= s0 && m2 <= s1);
+    const bFree = aFree && swEval(busById(v.id), m2).mark !== 'no';
+    const head = v.busy ? `<b>${v.id}</b> is ${v.busy} until ${hm(m2)}.` : `<b>${v.id}</b> isn't on the road at ${hm(sw.split)}.`;
+    swBoxEl.innerHTML = aFree && bFree
+      ? `<p>${head} Move the split to ${hm(m2)} for both buses?</p><div class="sw-box-f"><button type="button" class="btn" data-swb="other">Pick another bus</button><button type="button" class="btn btn-primary" data-swb="move" data-m="${m2}" data-id="${v.id}">Move to ${hm(m2)}</button></div>`
+      : `<p>${head}${m2 != null ? ` ${A.id} can't split at ${hm(m2)}, so pick another bus.` : ' Pick another bus.'}</p><div class="sw-box-f"><button type="button" class="btn" data-swb="other">Pick another bus</button></div>`;
+    swBoxEl.hidden = false;
+    const r = anchor.getBoundingClientRect(); place(swBoxEl, r.right, r.top, 6);
+    swBoxEl.querySelector(aFree && bFree ? '[data-swb="move"]' : '[data-swb="other"]').focus({ preventScroll: true });
+  }
+  function swBoxClose() { swBoxEl.hidden = true; }
+  swBoxEl.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-swb]'); if (!b) return;
+    swBoxClose();
+    if (b.dataset.swb === 'move') { const id = b.dataset.id; sw.split = +b.dataset.m; swEvalAll(); swPick(id, b); }
+  });
+  document.addEventListener('mousedown', ev => { if (!swBoxEl.hidden && !swBoxEl.contains(ev.target) && !ev.target.closest('[data-sw-pick], .g-lab')) swBoxClose(); });
+  document.addEventListener('keydown', ev => {
+    if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && ev.key.toLowerCase() === 'z' && swUndo && !ev.target.closest('input, textarea, select, [contenteditable]')) { ev.preventDefault(); swUndo(); return; }
+    if (!sw) return;
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); if (!swBoxEl.hidden) swBoxClose(); else swExit(); return; }
+    if (ev.key === 'Enter' && sw.step === 3 && !ev.target.closest('button, input, select, textarea')) { ev.preventDefault(); swApply(); }
+  }, true);
+
   // ---------- Bus details panel (right side) ----------
   const bp = el('busPanel');
   function openBus(id) { st.panelBus = id; st.selBus = id; st.selTrip = null; bp.hidden = false; syncSide(); render(); if (kbInput) el('bpHead').querySelector('.cp-x').focus({ preventScroll: true }); }
   // A bus row stays highlighted while any view of it is open: the side panel, its map window or its floating window.
   // The right column holds the bus details and/or the docked Checks; it and its resize line show while either is open.
   function syncSide() {
-    const dock = el('ckDock'), any = !bp.hidden || !dock.hidden;
-    el('sideCol').hidden = !any; el('bpSplit').hidden = !any;
-    el('sideCol').classList.toggle('both', !bp.hidden && !dock.hidden);
+    // While swapping, the swap panel has the column to itself (the other panels stay open underneath).
+    const swapOn = !el('swapPanel').hidden;
+    const n = swapOn ? 1 : [bp, el('ckDock'), el('mapDock')].filter(p => !p.hidden).length;   // bus details, docked Checks, docked map
+    el('sideCol').hidden = !n; el('bpSplit').hidden = !n;
+    el('sideCol').classList.toggle('both', n > 1);
+    el('sideCol').classList.toggle('swapping', swapOn);
   }
   const busViewOpen = id => !!id && (st.panelBus === id || maps.has(id) || floats.has(id));
   hasView = id => maps.has(id) || floats.has(id);
@@ -1313,7 +1651,7 @@
     const prevTrip = ev.slice(0, i).reverse().find(v => v.kind === 'trip'), nextTrip = ev.slice(i + 1).find(v => v.kind === 'trip');
     const endOf = t => t ? lineFor(t)[lineFor(t).length - 1] : DEPOT, startOf = t => t ? lineFor(t)[0] : DEPOT;
     const mix = (a, z, t) => [a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t];
-    if (e.kind === 'trip') return { pos: along(lineFor(e), f), kind: 'trip', label: `${e.route}${e.dir > 0 ? 'UP' : 'DOWN'}` };
+    if (e.kind === 'trip') return { pos: along(lineFor(e), f), kind: 'trip', route: e.route, label: `${e.route}${e.dir > 0 ? 'UP' : 'DOWN'}` };
     if (e.kind === 'pull_out') return { pos: mix(DEPOT, startOf(nextTrip), f), kind: 'deadhead', label: 'pull-out' };
     if (e.kind === 'pull_in') return { pos: mix(endOf(prevTrip), DEPOT, f), kind: 'deadhead', label: 'pull-in' };
     if (e.kind === 'deadhead') { const toChg = ev[i + 1] && ev[i + 1].kind === 'charge'; return { pos: toChg ? mix(endOf(prevTrip), DEPOT, f) : mix(DEPOT, startOf(nextTrip), f), kind: 'deadhead', label: 'deadhead' }; }
@@ -1435,6 +1773,229 @@
     }).catch(() => { const l = w.querySelector('.mw-load'); if (l) l.textContent = "Couldn't load the map. Check the internet connection."; });
   }
 
+  // ---------- All routes map: every route, its trips and every bus, in one window ----------
+  // Hover a route (line or list row) and the buses that run it light up on the map.
+  // Hover a bus and its routes light up. Click a bus to find it in the chart.
+  let amw = null;
+  const routeChip = r => `<span class="rt-chip" style="--rc:${ROUTES[r] || '#94a3b8'}"><i></i>${esc(r)}</span>`;
+  function openAllMap() {
+    if (amw) { if (!amw.docked) amw.w.style.zIndex = ++floatZ; amw.w.querySelector('[data-mw-close]').focus({ preventScroll: true }); return; }
+    const busesOf = new Map(), routesOf = new Map(), tripsOf = new Map();
+    buses.forEach(b => b.events.forEach(e => {
+      if (e.kind !== 'trip') return;
+      if (!busesOf.has(e.route)) busesOf.set(e.route, new Set());
+      if (!routesOf.has(b.id)) routesOf.set(b.id, new Set());
+      busesOf.get(e.route).add(b.id); routesOf.get(b.id).add(e.route);
+      tripsOf.set(e.route, (tripsOf.get(e.route) || 0) + 1);
+    }));
+    const routes = Object.keys(ROUTES).filter(r => tripsOf.has(r));
+    const nTrips = [...tripsOf.values()].reduce((s, v) => s + v, 0), nBus = routesOf.size;
+    const w = document.createElement('section');
+    w.className = 'fw mw amw'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'All routes map');
+    w.innerHTML = `
+      <div class="fw-bar" title="Drag to move">
+        <svg viewBox="0 0 24 24" class="fw-grip"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg>
+        <b>All routes</b><span class="bp-pill">Nehru Place</span><span class="bp-pill bp-pill-g">${routes.length} routes · ${fmt(nTrips)} trips · ${nBus} buses</span>
+        <span class="grow"></span>
+        <button type="button" class="ck-dock-link" data-amw-dock title="Keep the map open on the right, next to the bus details"><svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg><span>Open in side panel</span></button>
+        <button type="button" class="cp-x" data-mw-close aria-label="Close map"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="amw-body">
+        <div class="mw-map"><div class="mw-canvas"></div>
+          <div class="mw-leg"><b class="mw-time"></b><span><i class="amw-leg-run"></i>bus in service (route colour)</span><span><i style="background:#94a3b8"></i>deadhead or parked</span><span><i style="background:#12b981"></i>charging</span></div>
+          <div class="mw-load">Loading map…</div>
+        </div>
+        <aside class="amw-side">
+          <div class="amw-sec">Routes</div>
+          <ul class="amw-routes">${routes.map(r => `<li><button type="button" data-amw-route="${esc(r)}">${routeChip(r)}<span class="amw-r-s">${tripsOf.get(r)} trips · ${busesOf.get(r).size} buses</span></button></li>`).join('')}</ul>
+          <div class="amw-info" aria-live="polite"></div>
+        </aside>
+      </div>
+      <div class="mw-ctl">
+        <button type="button" class="mw-play" aria-label="Play the day" title="Play the day (Space)"><svg viewBox="0 0 24 24" class="i-play"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" class="i-pause"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button>
+        <b class="mw-clock"></b>
+        <input type="range" class="mw-slider" min="${T0}" max="${T1}" step="1" aria-label="Time of day">
+        <div class="mw-speeds" role="group" aria-label="Replay speed">${[1, 4, 16, 60].map(v => `<button type="button" data-sp="${v}"${v === 16 ? ' class="on"' : ''}>${v}×</button>`).join('')}</div>
+      </div>`;
+    document.body.appendChild(w);
+    const width = Math.min(980, innerWidth - 16), height = Math.min(640, innerHeight - 16);
+    w.style.width = width + 'px'; w.style.height = height + 'px';
+    w.style.left = Math.max(8, (innerWidth - width) / 2) + 'px'; w.style.top = Math.max(8, (innerHeight - height) / 2) + 'px'; w.style.zIndex = ++floatZ;
+    const rec = amw = { w, map: null, lines: new Map(), marks: new Map(), timer: null, t: st.playhead, speed: 16, key: '' };
+    const info = w.querySelector('.amw-info');
+    const idle = `<div class="amw-info-h">Hover a route or a bus</div><p>The buses that run a route light up here, on the map and in the chart.</p>`;
+    const busBtns = ids => `<div class="amw-buses">${[...ids].sort().map(id => `<button type="button" data-amw-bus="${id}" title="Find ${id} in the chart">${id}</button>`).join('')}</div>`;
+    // what to light up: a route (its buses), a bus (its routes) or nothing
+    function light(kind, v) {
+      const key = kind + ':' + (v || ''); if (key === rec.key) return; rec.key = key;
+      const rOn = kind === 'route' ? new Set([v]) : kind === 'bus' ? routesOf.get(v) || new Set() : null;
+      const bOn = kind === 'route' ? busesOf.get(v) : kind === 'bus' ? new Set([v]) : null;
+      rec.lines.forEach((l, r) => {
+        const on = !rOn || rOn.has(r);
+        l.casing.setStyle({ opacity: on ? .9 : .15 });
+        l.line.setStyle({ opacity: on ? .95 : .18 });
+      });
+      if (rec.top) {
+        rec.top.clearLayers();
+        if (rOn) rOn.forEach(r => { const l = rec.lines.get(r); if (!l) return;
+          L.polyline(l.line.getLatLngs(), { color: '#fff', weight: 11, opacity: .95, interactive: false, renderer: rec.topR }).addTo(rec.top);
+          L.polyline(l.line.getLatLngs(), { color: ROUTES[r], weight: 6.5, opacity: 1, interactive: false, renderer: rec.topR }).addTo(rec.top); });
+      }
+      rec.marks.forEach((m, id) => {
+        const on = !bOn || bOn.has(id);
+        m.setStyle({ opacity: on ? 1 : .3, fillOpacity: on ? 1 : .25 }); m.setRadius(bOn && on ? 8 : 6);
+      });
+      w.querySelectorAll('[data-amw-route]').forEach(b => { const on = !!rOn && rOn.has(b.dataset.amwRoute); b.classList.toggle('on', on); b.classList.toggle('dim', !!rOn && !on); });
+      if (kind === 'route') info.innerHTML = `<div class="amw-info-h">${routeChip(v)}<span>${tripsOf.get(v)} trips</span></div><p>${bOn.size} bus${bOn.size === 1 ? '' : 'es'} run this route:</p>${busBtns(bOn)}`;
+      else if (kind === 'bus') { const at = busWhere(buses.find(b => b.id === v), rec.t); info.innerHTML = `<div class="amw-info-h"><b>${v}</b><span>${esc(at.label)} at ${hm(rec.t)}</span></div><p>Runs ${rOn.size} route${rOn.size === 1 ? '' : 's'}:</p><div class="amw-chips">${[...rOn].map(routeChip).join('')}</div>${busBtns([v])}`; }
+      else info.innerHTML = idle;
+    }
+    const hoverLight = (k, v) => { clearTimeout(rec.ht); rec.ht = setTimeout(() => light(k, v), 70); };
+    info.innerHTML = idle;
+    // drag by the title bar
+    const bar = w.querySelector('.fw-bar');
+    bar.addEventListener('pointerdown', ev => {
+      if (ev.target.closest('button') || rec.docked) return;   // in the side panel it stays put
+      ev.preventDefault(); bar.setPointerCapture(ev.pointerId);
+      const r = w.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top; w.classList.add('drag');
+      const move = m => { w.style.left = Math.min(Math.max(0, m.clientX - dx), innerWidth - 80) + 'px'; w.style.top = Math.min(Math.max(0, m.clientY - dy), innerHeight - 40) + 'px'; };
+      const up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up); w.classList.remove('drag'); };
+      bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+    });
+    w.addEventListener('pointerdown', () => { if (!rec.docked) w.style.zIndex = ++floatZ; });
+    const slider = w.querySelector('.mw-slider');
+    const setT = t => {
+      rec.t = Math.max(T0, Math.min(T1, t)); slider.value = Math.round(rec.t);
+      w.querySelector('.mw-clock').textContent = hm(Math.round(rec.t)); w.querySelector('.mw-time').textContent = hm(Math.round(rec.t));
+      slider.style.setProperty('--p', ((rec.t - T0) / (T1 - T0) * 100).toFixed(2) + '%');
+      buses.forEach((b, i) => {
+        const m = rec.marks.get(b.id); if (!m) return;
+        const at = busWhere(b, rec.t);
+        let pos = at.pos;
+        if (at.kind !== 'trip') { const a = i * 2.4; pos = [pos[0] + Math.sin(a) * .0035, pos[1] + Math.cos(a) * .0042]; }   // spread buses at the depot
+        m.setLatLng(pos);
+        m.setStyle({ fillColor: at.kind === 'trip' ? ROUTES[at.route] || '#2e5da8' : at.kind === 'charge' ? '#12b981' : '#94a3b8' });
+        m.setTooltipContent(`<b>${b.id}</b> · ${esc(at.label)}`);
+      });
+    };
+    const stop = () => { clearInterval(rec.timer); rec.timer = null; w.classList.remove('playing'); };
+    const play = () => {
+      if (rec.timer) { stop(); return; }
+      if (rec.t >= T1) setT(T0);
+      w.classList.add('playing');
+      rec.timer = setInterval(() => { setT(rec.t + rec.speed / 10); if (rec.t >= T1) stop(); }, 100);
+    };
+    // Side panel: the window moves into the right column (map on top, routes below) and back.
+    // Closing it from the side panel means the next open is a window again, like Checks.
+    const dockBtn = w.querySelector('[data-amw-dock]'), mapDock = el('mapDock');
+    const placeWindow = () => {
+      const width = Math.min(980, innerWidth - 16), height = Math.min(640, innerHeight - 16);
+      w.style.width = width + 'px'; w.style.height = height + 'px';
+      w.style.left = Math.max(8, (innerWidth - width) / 2) + 'px'; w.style.top = Math.max(8, (innerHeight - height) / 2) + 'px'; w.style.zIndex = ++floatZ;
+    };
+    const setDock = on => {
+      const from = w.getBoundingClientRect();
+      rec.docked = on; w.classList.toggle('docked', on); rec.tip.hidden = true;
+      if (on) { ['width', 'height', 'left', 'top', 'zIndex'].forEach(k => { w.style[k] = ''; }); mapDock.appendChild(w); mapDock.hidden = false; }
+      else { document.body.appendChild(w); mapDock.hidden = true; placeWindow(); }
+      dockBtn.querySelector('span').textContent = on ? 'Show as window' : 'Open in side panel';
+      dockBtn.title = on ? 'Put the map back in its own window' : 'Keep the map open on the right, next to the bus details';
+      syncSide(); render();
+      ckFly(on ? mapDock : w, from);
+      if (rec.map) requestAnimationFrame(() => { rec.map.invalidateSize(); rec.map.fitBounds(rec.bounds, { padding: [16, 16] }); });
+      if (kbInput) dockBtn.focus();
+    };
+    const close = () => {
+      stop(); if (rec.map) rec.map.remove(); w.remove(); rec.tip.remove(); amw = null; clearTimeout(rec.ht);
+      if (rec.docked) { mapDock.hidden = true; syncSide(); render(); }
+      if (kbInput) el('allMapBtn').focus();
+    };
+    w.addEventListener('click', ev => {
+      if (ev.target.closest('[data-mw-close]')) close();
+      else if (ev.target.closest('[data-amw-dock]')) setDock(!rec.docked);
+      else if (ev.target.closest('.mw-play')) play();
+      else if (ev.target.closest('[data-amw-bus]')) jumpToBus(ev.target.closest('[data-amw-bus]').dataset.amwBus, hm(rec.t));
+      else if (ev.target.closest('[data-amw-route]')) { const r = ev.target.closest('[data-amw-route]').dataset.amwRoute; rec.key = ''; light('route', r); }
+      else { const sp = ev.target.closest('[data-sp]'); if (sp) { rec.speed = +sp.dataset.sp; w.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === sp)); } }
+    });
+    const list = w.querySelector('.amw-routes');
+    // In the side panel there is no room for the bus list under the routes: it shows in a tooltip
+    // beside the hovered route instead. The tooltip can be hovered, so its buses can be clicked.
+    const tip = document.createElement('div'); tip.className = 'amw-tip'; tip.hidden = true; tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip); rec.tip = tip;
+    let tipT;
+    const tipShow = b => {
+      clearTimeout(tipT);
+      const r = b.dataset.amwRoute, ids = busesOf.get(r);
+      tip.innerHTML = `<div class="amw-info-h">${routeChip(r)}<span>${tripsOf.get(r)} trips</span></div><p>${ids.size} bus${ids.size === 1 ? '' : 'es'} run this route:</p>${busBtns(ids)}`;
+      tip.hidden = false;
+      const a = b.getBoundingClientRect(), t = tip.getBoundingClientRect();
+      tip.style.left = Math.max(8, a.left - t.width - 10) + 'px';
+      tip.style.top = Math.max(8, Math.min(a.top + a.height / 2 - t.height / 2, innerHeight - t.height - 8)) + 'px';
+    };
+    const tipHide = () => { clearTimeout(tipT); tipT = setTimeout(() => { tip.hidden = true; }, 160); };
+    tip.addEventListener('mouseenter', () => clearTimeout(tipT));
+    tip.addEventListener('mouseleave', tipHide);
+    tip.addEventListener('click', ev => { const b = ev.target.closest('[data-amw-bus]'); if (b) jumpToBus(b.dataset.amwBus, hm(rec.t)); });
+    const onRoute = ev => {
+      const b = ev.target.closest('[data-amw-route]'); if (!b) return;
+      light('route', b.dataset.amwRoute);
+      if (rec.docked) tipShow(b);
+    };
+    list.addEventListener('mouseover', onRoute);
+    list.addEventListener('focusin', onRoute);
+    list.addEventListener('mouseleave', tipHide);
+    list.addEventListener('focusout', tipHide);
+    slider.addEventListener('input', () => { stop(); setT(+slider.value); });
+    w.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape') { ev.stopPropagation(); close(); }
+      if (ev.key === ' ' && ev.target.tagName !== 'BUTTON') { ev.preventDefault(); play(); }
+    });
+    setT(rec.t);
+    w.querySelector('[data-mw-close]').focus({ preventScroll: true });
+    loadLeaflet().then(() => {
+      if (amw !== rec) return;
+      w.querySelector('.mw-load').remove();
+      const map = L.map(w.querySelector('.mw-canvas'), { zoomControl: false, attributionControl: true }).setView(DEPOT, 11);
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+      map.createPane('amwTop').style.zIndex = 420; map.getPane('amwTop').style.pointerEvents = 'none';
+      map.createPane('amwBus').style.zIndex = 440;
+      rec.topR = L.svg({ pane: 'amwTop' }); rec.top = L.layerGroup().addTo(map);
+      const busR = L.svg({ pane: 'amwBus' });
+      const all = [];
+      routes.forEach(r => {
+        let line = GEO[r] || GEO['764'];
+        if (r === 'OMS(-)') line = line.map(([a, b]) => [a - .0016, b + .0016]);   // the two OMS directions share roads: draw them side by side
+        all.push(...line);
+        const casing = L.polyline(line, { color: '#fff', weight: 9, opacity: .9 }).addTo(map);
+        const ln = L.polyline(line, { color: ROUTES[r], weight: 4.5, opacity: .95 }).addTo(map)
+          .bindTooltip(`<b>Route ${esc(r)}</b> · ${tripsOf.get(r)} trips · ${busesOf.get(r).size} buses`, { sticky: true });
+        ln.on('mouseover', () => hoverLight('route', r)); ln.on('mouseout', () => clearTimeout(rec.ht));
+        // the two ends of the route, where its trips start and finish
+        [line[0], line[line.length - 1]].forEach(p => L.circleMarker(p, { radius: 4, color: ROUTES[r], weight: 2, fillColor: '#fff', fillOpacity: 1 }).addTo(map));
+        rec.lines.set(r, { casing, line: ln });
+      });
+      L.circleMarker(DEPOT, { radius: 7, color: '#fff', weight: 2, fillColor: '#0f1b2b', fillOpacity: 1 }).addTo(map).bindTooltip('Nehru Place depot', { direction: 'top' });
+      buses.forEach(b => {
+        const m = L.circleMarker(DEPOT, { radius: 6, color: '#fff', weight: 2, fillColor: '#94a3b8', fillOpacity: 1, renderer: busR }).addTo(map)
+          .bindTooltip('', { direction: 'top', offset: [0, -6], className: 'mw-tip' });
+        m.on('mouseover', () => hoverLight('bus', b.id)); m.on('mouseout', () => clearTimeout(rec.ht));
+        m.on('click', () => jumpToBus(b.id, hm(rec.t)));
+        rec.marks.set(b.id, m);
+      });
+      map.on('click', () => light(null));   // click empty map: clear
+      rec.map = map; rec.bounds = L.latLngBounds(all);
+      map.fitBounds(rec.bounds, { padding: [24, 24] });
+      setT(rec.t);
+      new ResizeObserver(() => map.invalidateSize()).observe(w.querySelector('.mw-canvas'));
+    }).catch(() => { const l = w.querySelector('.mw-load'); if (l) l.textContent = "Couldn't load the map. Check the internet connection."; });
+  }
+  el('allMapBtn').addEventListener('click', openAllMap);
+
   // ---------- Double-click a trip: add a break, layover or charge after it ----------
   const AFTER = [
     { key: 'meal', label: 'Meal', opts: [['Lunch', 30], ['Lunch', 45], ['Tea', 15], ['Dinner', 30]] },
@@ -1444,7 +2005,29 @@
   ];
   const ap = document.createElement('div'); ap.className = 'ap'; ap.hidden = true; ap.setAttribute('role', 'dialog'); ap.setAttribute('aria-labelledby', 'apTitle'); document.body.appendChild(ap);
   let apFor = null;
+  const MV_IC = {
+    free: '<svg viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>',
+    safe: '<svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>'
+  };
+  function apTabs() {
+    const t = (k, label) => `<button type="button" role="tab" data-tab="${k}" class="${apFor.tab === k ? 'on' : ''}" aria-selected="${apFor.tab === k}">${label}</button>`;
+    return `<div class="seg ap-tabs" role="tablist" aria-label="What to do with this trip">${t('add', 'Add after trip')}${t('move', 'Move time')}</div>`;
+  }
+  function apMoveHTML() {
+    const { b, e } = apFor, can = mvCan(b, e), x0 = `<button type="button" class="cp-x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
+    const opt = (k, title, line, why) => `<button type="button" class="mv-opt ${k}" data-mv="${k}"${why ? ` disabled title="${esc(why)}"` : ''}><span class="mv-opt-ic">${MV_IC[k]}</span><span class="mv-opt-x"><b>${title}</b><span>${line}</span>${why ? `<em>${esc(why)}</em>` : ''}</span></button>`;
+    return `${apTabs()}
+      <div class="ap-head">
+        <div><div class="ap-title" id="apTitle">Move this trip's time</div>
+          <div class="ap-sub">${esc(e.route)} ${e.dir > 0 ? 'UP' : 'DN'} · ${hm(e.start)}–${hm(e.end)} · bus ${b.id}</div></div>${x0}
+      </div>
+      ${can.lock ? `<div class="mv-lock"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>${can.lock}. Unpin it in the bus details to move its trips.</div>` : ''}
+      ${opt('free', 'Free move', 'Drag anywhere up to 3 h. Problems show in Checks after.', can.lock)}
+      ${opt('safe', 'Safe move', 'Drag only where it follows the rules.', can.lock || can.safe)}
+      <p class="mv-note">Passengers will see the new time.</p>`;
+  }
   function apPaint() {
+    if (apFor.tab === 'move') { ap.innerHTML = apMoveHTML(); return; }
     const { b, e, pick } = apFor, next = b.events.find(v => v.kind === 'trip' && v.start >= e.end);
     const gap = next ? next.start - e.end : null;
     const add = Object.values(pick).reduce((s, v) => s + v, 0);
@@ -1456,22 +2039,22 @@
     const rows = AFTER.map(g => `<div class="ap-row${g.key === 'meal' ? ' ap-row-meal' : ''}"><span class="ap-lab">${g.label}</span><div class="ap-chips">${g.opts.map((v, i) => chip(g.key, v, i)).join('')}</div></div>`).join('');
     const sum = !add ? `<span class="cp-mut">Pick what to add after this trip.</span>`
       : `Adds <b>${add} min</b> after ${hm(e.end)}` + (gap == null ? ' · last trip of the day' : push ? ` · <span class="ap-push">pushes the next trip by ${push} min</span>` : ` · fits in the ${gap} min gap`);
-    ap.innerHTML = `
+    ap.innerHTML = `${apTabs()}
       <div class="ap-head">
         <div><div class="ap-title" id="apTitle">${esc(e.route)} ${e.dir > 0 ? 'UP' : 'DN'} <span class="cp-mut">· after this trip</span></div>
           <div class="ap-sub">${b.id} · ${hm(e.start)}–${hm(e.end)} · ${gap == null ? 'no trip after' : `next trip at ${hm(next.start)} (${gap} min gap)`}</div></div>
         <button type="button" class="cp-x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
+      <div class="ap-sum">${sum}</div>
       ${rows}
       <div class="ap-warn${pick.charge ? ' on' : ''}"><svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>No charger at this terminal: a charge here will be flagged.</div>
-      <div class="ap-sum">${sum}</div>
       <div class="ap-foot"><button type="button" class="btn" data-clear ${add ? '' : 'disabled'}>Clear</button><span class="grow"></span>
         <button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn btn-primary" data-apply ${add ? '' : 'disabled'}>Add ${add ? add + ' min' : ''}</button></div>`;
   }
   function openAfter(busId, tripId, cx, cy) {
     const b = buses.find(v => v.id === busId), e = b && b.events.find(v => v.trip === tripId); if (!e) return;
     tip.hidden = true; closeChg(); closeCm(false);
-    apFor = { b, e, pick: {}, pickIdx: {} };
+    apFor = { b, e, pick: {}, pickIdx: {}, tab: 'add' };
     apPaint(); ap.hidden = false; place(ap, cx, cy, 8);
     ap.tabIndex = -1; ap.focus({ preventScroll: true });   // focus the panel, not a chip, so nothing looks pre-picked
   }
@@ -1482,6 +2065,13 @@
     if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
   }
   ap.addEventListener('click', ev => {
+    const tb = ev.target.closest('[data-tab]');
+    if (tb) {
+      if (apFor.tab !== tb.dataset.tab) { apFor.tab = tb.dataset.tab; const r = ap.getBoundingClientRect(); apPaint(); ap.style.left = r.left + 'px'; ap.style.top = r.top + 'px'; }
+      ap.querySelector(`[data-tab="${apFor.tab}"]`).focus({ preventScroll: true }); return;
+    }
+    const mo = ev.target.closest('[data-mv]');
+    if (mo) { if (!mo.disabled) mvStart(mo.dataset.mv, apFor.b.id, apFor.e.trip); return; }
     const c = ev.target.closest('.ap-chip');
     if (c) {
       const k = c.dataset.k, i = +c.dataset.i, on = apFor.pickIdx[k] === i;
@@ -1505,6 +2095,344 @@
   ap.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeAfter(); } });
   document.addEventListener('mousedown', ev => { if (!ap.hidden && !ap.contains(ev.target)) closeAfter(); });
   el('gScroll').addEventListener('scroll', () => closeAfter());
+
+  // ---------- Move time: Free move / Safe move (double-click a trip → Move time) ----------
+  // Free move: drag the trip along its own row, up to 3 h either way; overlaps are allowed and show in Checks.
+  // Safe move: the trip moves only inside a green band worked out from the rules; nothing changes until Move.
+  let mv = null, mvDrag = null;
+  const MV_MAX = 180, MV_REST = 5, MV_WAIT = { layover: 1 };
+  const isLive = () => { const o = document.querySelector('#stateSeg .on'); return !!o && o.dataset.mode === 'live'; };
+  const peakF = m => (m > 450 && m < 630) || (m > 1020 && m < 1230) ? 1.35 : 1;   // a trip in rush hour uses more battery
+  const evLen = e => e.end - e.start;
+  const signed = d => (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d) + ' min';
+  // the moving block: the trip (+ a break right after it, or + the rest of the day), and its fixed neighbours
+  function mvParts(b, tripId, later) {
+    const ev = b.events, i = ev.findIndex(e => e.kind === 'trip' && e.trip === tripId);
+    const u1 = later ? ev.length - 1 : ev[i + 1] && ev[i + 1].kind === 'break' ? i + 1 : i;
+    let a = i - 1; while (a >= 0 && !{ trip: 1, charge: 1, park: 1, break: 1 }[ev[a].kind]) a--;
+    let z = u1 + 1; while (z < ev.length && !{ trip: 1, charge: 1, park: 1, break: 1 }[ev[z].kind]) z++;
+    return { i, u1, a, z, len: (ev[i + 1] && ev[i + 1].kind === 'break' ? ev[i + 1].end : ev[i].end) - ev[i].start };
+  }
+  // the bus's day with the block moved by d minutes: waits stretch or shrink, empty drives keep their length
+  function mvLayout(b, P, d) {
+    const ev = b.events, out = [], sh = e => ({ ...e, start: e.start + d, end: e.end + d });
+    const S0 = ev[P.i].start, S = S0 + d, E = ev[P.u1].end + d;
+    for (let k = 0; k <= P.a; k++) out.push(ev[k]);
+    const pre = ev.slice(P.a + 1, P.i), post = ev.slice(P.u1 + 1, P.z);
+    if (P.a < 0) pre.forEach(e => out.push(sh(e)));            // first trip: the depot leave moves with it
+    else {
+      const A = ev[P.a], drives = pre.filter(e => !MV_WAIT[e.kind]);
+      let t = S - drives.reduce((s, e) => s + evLen(e), 0);
+      const wait = t - A.end;
+      if (wait > 0) { if (A.kind === 'park') out[out.length - 1] = { ...A, end: A.end + wait }; else out.push({ kind: 'layover', start: A.end, end: t }); }
+      drives.forEach(e => { out.push({ ...e, start: t, end: t + evLen(e) }); t += evLen(e); });
+    }
+    for (let k = P.i; k <= P.u1; k++) out.push(sh(ev[k]));
+    let from = P.z;
+    if (P.z >= ev.length) post.forEach(e => out.push(sh(e)));  // last trip: the drive back moves with it
+    else {
+      const Z = ev[P.z], drives = post.filter(e => !MV_WAIT[e.kind]), dl = drives.reduce((s, e) => s + evLen(e), 0);
+      if (post.length && MV_WAIT[post[0].kind]) {   // wait first, then drive (e.g. back to the depot for a rest)
+        let t = Z.start - dl;
+        if (t > E) out.push({ kind: 'layover', start: E, end: t });
+        drives.forEach(e => { out.push({ ...e, start: t, end: t + evLen(e) }); t += evLen(e); });
+      } else {
+        let t = E; drives.forEach(e => { out.push({ ...e, start: t, end: t + evLen(e) }); t += evLen(e); });
+        const wait = Z.start - t;
+        if (wait > 0) { if (Z.kind === 'park') { out.push({ ...Z, start: t }); from++; } else out.push({ kind: 'layover', start: t, end: Z.start }); }
+      }
+    }
+    for (let k = from; k < ev.length; k++) out.push(ev[k]);
+    const events = out.filter(e => e.end > e.start).sort((p, q) => p.start - q.start);
+    // battery: points inside the block move with it; a trip moved into or out of rush hour uses more or less
+    const end0 = P.z >= ev.length ? Infinity : ev[P.u1].end, rigidPre = P.a < 0;
+    const ends = new Map();
+    for (let k = P.i; k <= P.u1; k++) { const e = ev[k]; if (e.kind === 'trip') ends.set(e.end + d, evLen(e) * 0.0024 * (peakF((e.start + e.end) / 2 + d) - peakF((e.start + e.end) / 2))); }
+    let pts = b.soc.map(([t, v], k) => ({ t: (t > S0 || rigidPre) && t <= end0 ? t + d : t, v, s: (t > S0 || rigidPre) && t <= end0, o: k }));
+    pts = pts.filter(p => p.s || p.t <= S || p.t >= E);
+    if (!rigidPre) pts.push({ t: S, v: socAt(b, S0), s: true, o: -1 });
+    pts.sort((p, q) => p.t - q.t || p.o - q.o);
+    let cum = 0;
+    const soc = pts.map((p, k) => {
+      if (k && p.v > pts[k - 1].v + 1e-9) cum = 0;               // charged: back to full
+      if (ends.has(p.t)) cum += ends.get(p.t);
+      return [p.t, p.v - cum];
+    });
+    const trips = events.filter(e => e.kind === 'trip'), first = events[0].start, last = events[events.length - 1].end;
+    const busy = trips.reduce((s, e) => s + evLen(e), 0);
+    return { events, soc, first, last, util: last > first ? busy / (last - first) : 0, minSoc: Math.min(...soc.map(p => p[1])) };
+  }
+  // Safe move: where the trip's start may go, the reason at each edge, and the parts the battery can't take
+  function mvBand(b, P) {
+    const ev = b.events, S0 = ev[P.i].start, lo = [], hi = [];
+    const drive = list => list.filter(e => !MV_WAIT[e.kind]).reduce((s, e) => s + evLen(e), 0);
+    if (P.a < 0) lo.push([S0 - (b.first - T0), `Can't leave the depot before ${hm(T0)}`]);
+    else {
+      const A = ev[P.a];
+      lo.push([A.end + drive(ev.slice(P.a + 1, P.i)) + (A.kind === 'trip' ? MV_REST : 0),   // a break is rest already
+        { trip: `Previous trip ends ${hm(A.end)}`, break: `Break ends ${hm(A.end)}`, charge: `Charging until ${hm(A.end)}`, park: `Depot rest until ${hm(A.end)}` }[A.kind]]);
+    }
+    if (P.z >= ev.length) hi.push([S0 + (T1 - b.last), `Back at the depot by ${hm(T1)}`]);
+    else {
+      const Z = ev[P.z];
+      hi.push([Z.start - drive(ev.slice(P.u1 + 1, P.z)) - (Z.kind === 'trip' && ev[P.u1].kind !== 'break' ? MV_REST : 0) - (ev[P.u1].end - S0),
+        { trip: `Next trip at ${hm(Z.start)}`, break: `Break at ${hm(Z.start)}`, charge: `Charging at ${hm(Z.start)}`, park: `Depot rest at ${hm(Z.start)}` }[Z.kind]]);
+    }
+    let past = null;
+    if (isLive()) { past = Math.ceil(st.playhead); lo.push([past, "Can't change the past"]); }
+    lo.push([S0 - MV_MAX, 'Max 3 h']); hi.push([S0 + MV_MAX, 'Max 3 h']);
+    const L = lo.reduce((p, q) => q[0] > p[0] ? q : p), H = hi.reduce((p, q) => q[0] < p[0] ? q : p);
+    const band = { lo: Math.ceil(L[0]), hi: Math.floor(H[0]), loWhy: L[1], hiWhy: H[1], past, amb: [], bad: new Map() };
+    for (let s = band.lo; s <= band.hi; s++) {
+      const m = mvLayout(b, P, s - S0).minSoc;
+      if (m < MIN_SOC && m < b.minSoc - .005) {
+        band.bad.set(s, m);
+        const r = band.amb[band.amb.length - 1];
+        if (r && r[1] === s - 1) { r[1] = s; r[2] = Math.min(r[2], m); } else band.amb.push([s, s, m]);
+      }
+    }
+    return band;
+  }
+  // can this trip be moved, and how? (for the panel)
+  function mvCan(b, e) {
+    if (pinned.has(b.id)) return { lock: 'This bus is locked' };
+    const band = mvBand(b, mvParts(b, e.trip, false));
+    return { safe: band.lo > band.hi || band.lo > e.start ? (band.past != null && e.start < band.past ? 'This trip is already under way' : 'No safe time to move it to') : '' };
+  }
+  function mvView(b) { return mv && mv.view && mv.bus === b.id ? { ...b, ...mv.view } : b; }
+
+  function mvStart(mode, busId, tripId) {
+    const b = busById(busId); if (!b || pinned.has(busId)) return;
+    if (sw) swExit();
+    closeAfter(); closeCm(false); closeChg(); tip.hidden = true;
+    mv = { mode, bus: busId, trip: tripId, d: 0, later: false, hit: null, view: null };
+    mvPrep();
+    st.selBus = busId; st.selTrip = null;
+    render(); mvCentre();
+  }
+  function mvPrep() {
+    const b = busById(mv.bus);
+    mv.P = mvParts(b, mv.trip, mv.later); mv.e = b.events[mv.P.i]; mv.S0 = mv.e.start;
+    mv.band = mv.mode === 'safe' ? mvBand(b, mv.P) : null;
+  }
+  function mvCentre() {
+    requestAnimationFrame(() => {
+      if (!mv) return;
+      const to = { behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }, view = scroller.clientWidth - LAB;
+      const a = x(mv.band ? mv.band.lo : mv.S0 - 60), z = x(mv.band ? mv.band.hi + mv.P.len : mv.S0 + mv.P.len + 60);
+      const t0 = x(mv.S0), t1 = x(mv.S0 + mv.P.len), sl = scroller.scrollLeft;
+      // band (or the trip) not fully in view: centre the band if it fits, else centre the trip
+      if (a < sl || z > sl + view || t0 < sl || t1 > sl + view) to.left = Math.max(0, (z - a <= view ? (a + z) / 2 : (t0 + t1) / 2) - view / 2);
+      const row = inner.querySelector(`.g-row[data-bus="${mv.bus}"]`), act = el('mvAct');
+      if (row) {
+        const top = row.offsetTop, bot = top + row.offsetHeight + (act ? act.offsetHeight : 0), head = 28 + 16;
+        if (top - head < scroller.scrollTop) to.top = top - head;
+        else if (bot > scroller.scrollTop + scroller.clientHeight) to.top = bot - scroller.clientHeight + 12;
+      }
+      if (to.left != null || to.top != null) scroller.scrollTo(to);
+    });
+  }
+  function mvExit() {
+    if (!mv) return;
+    mv = null; mvDrag = null; document.body.classList.remove('mv-drag');
+    el('gantt').classList.remove('mv-on', 'mv-free', 'mv-safe');
+    el('swapBar').innerHTML = '';
+    render();
+  }
+  function mvDiscard() { const had = mv && mv.d; mvExit(); say(had ? 'Move discarded. Nothing changed.' : 'Move time cancelled.'); }
+  // set the shift (in minutes) and redraw the bus's row
+  function mvSetD(d) {
+    const b = busById(mv.bus);
+    mv.d = d; mv.view = d ? mvLayout(b, mv.P, d) : null;
+    const S = mv.S0 + d, E = S + mv.P.len;
+    mv.over = mv.mode === 'free' && d ? b.events.find((o, k) => (k < mv.P.i || k > mv.P.u1) && (o.kind === 'trip' || o.kind === 'charge') && o.start < E && o.end > S) : null;
+    mv.amb = mv.band && d ? mv.band.bad.get(S) ?? null : null;
+    mvRow();
+  }
+  function mvRow() {
+    const row = inner.querySelector(`.g-row[data-bus="${mv.bus}"]`); if (!row) return;
+    const t = document.createElement('div'); t.innerHTML = rowHTML(busById(mv.bus));
+    const n = t.firstElementChild; row.replaceWith(n); mvDecorate(n); mvActPaint();
+  }
+  function mvPaint() {
+    const g = el('gantt');
+    g.classList.add('mv-on'); g.classList.toggle('mv-free', mv.mode === 'free'); g.classList.toggle('mv-safe', mv.mode === 'safe');
+    const route = esc(mv.e.route);
+    el('swapBar').innerHTML = `<span class="sw-bar-t">${mv.mode === 'free'
+      ? `<b>Free move</b> · Drag the ${route} trip left or right on ${mv.bus} <span class="sw-bar-hint">5-min steps, hold Alt for 1 min · up to 3 h · it moves when you let go</span>`
+      : `<b>Safe move</b> · Drag the ${route} trip inside the green band <span class="sw-bar-hint">5-min steps, hold Alt for 1 min · nothing changes until you press Move</span>`}</span>
+      <span class="grow"></span><button type="button" class="sw-bar-btn" data-mvb="discard">${mv.mode === 'free' ? 'Cancel' : 'Discard'}</button>`;
+    const row = inner.querySelector(`.g-row[data-bus="${mv.bus}"]`); if (!row) return;
+    mvDecorate(row);
+    if (mv.mode === 'safe') row.insertAdjacentHTML('afterend', `<div class="mv-act" id="mvAct" style="width:${scroller.clientWidth}px"></div>`);
+    mvActPaint();
+  }
+  function mvDecorate(row) {
+    const lane = row.querySelector('.g-lane'), S = mv.S0 + mv.d, B = mv.band, len = mv.P.len;
+    row.classList.add('mv-a');
+    // the blue frame: as wide as the visible chart (not the whole day), so its right edge is always on screen
+    const vw = scroller.clientWidth;
+    row.insertAdjacentHTML('afterbegin', `<div class="mv-frame" style="width:${vw}px;margin-right:-${vw}px" aria-hidden="true"></div>`);
+    let h = '';
+    if (B) {
+      if (B.past != null) h += `<div class="mv-past" style="width:${Math.max(0, x(B.past))}px"><span>Can't change the past</span></div>`;
+      if (B.lo <= B.hi) {
+        h += `<div class="mv-band" style="left:${x(B.lo)}px;width:${x(B.hi + len) - x(B.lo)}px"></div>`;
+        B.amb.forEach(([s0, s1, m]) => { h += `<div class="mv-amb" style="left:${x(s0)}px;width:${x(Math.min(B.hi, s1) + len) - x(s0)}px" title="Battery would drop to ${pct(m)}"></div>`; });
+        h += `<div class="mv-wall${mv.hit === 'l' ? ' hit' : ''}" style="left:${x(B.lo)}px"></div><span class="mv-why ${x(B.lo) < 240 ? 'r' : 'l'}${mv.hit === 'l' ? ' hit' : ''}" style="left:${x(B.lo)}px">${esc(B.loWhy)}</span>`;
+        h += `<div class="mv-wall${mv.hit === 'r' ? ' hit' : ''}" style="left:${x(B.hi + len)}px"></div><span class="mv-why r${mv.hit === 'r' ? ' hit' : ''}" style="left:${x(B.hi + len)}px">${esc(B.hiWhy)}</span>`;
+      }
+    }
+    const extra = mv.over ? `Overlaps ${hm(mv.over.start)} ${mv.over.kind === 'trip' ? 'trip' : 'charge'}`
+      : mv.hit === 'max' ? 'Max 3 h' : mv.amb != null ? `Battery would drop to ${pct(mv.amb)}` : '';
+    const cls = mv.over || mv.hit === 'max' ? ' bad' : mv.amb != null ? ' amb' : '';
+    const txt = mv.d ? `${hm(mv.S0)} → ${hm(S)} · ${signed(mv.d)}` : `${hm(mv.S0)} · drag left or right`;
+    h += `<span class="mv-lab${cls}" style="left:${x(S)}px">${txt}${extra ? `<em>${extra}</em>` : ''}</span>`;
+    lane.insertAdjacentHTML('beforeend', h);
+    lane.querySelectorAll('.ev-trip').forEach(t => {
+      const me = t.dataset.trip === mv.trip;
+      t.classList.toggle('mv-t', me);
+      t.classList.toggle('mv-bad', me && !!(mv.over || mv.hit === 'max'));
+      t.classList.toggle('mv-amb', me && mv.amb != null);
+      t.classList.toggle('mv-with', !me && mv.later && +t.dataset.start > S);
+      if (me) { t.tabIndex = 0; t.setAttribute('aria-label', `${mv.e.route} trip, ${txt}. Left and right arrows move it.`); }
+    });
+  }
+  function mvActPaint() {
+    const a = el('mvAct'); if (!a) return;
+    const S = mv.S0 + mv.d, ok = mv.d && mv.amb == null && mv.band.lo <= mv.band.hi;
+    const msg = mv.amb != null ? `<span class="mv-act-w">Battery would drop to ${pct(mv.amb)}. Move it somewhere else.</span>`
+      : mv.d ? `<span class="mv-act-p">Passengers will see the new time</span>` : `<span class="mv-act-p">Drag the trip inside the green band</span>`;
+    a.innerHTML = `<span class="mv-act-t"><b>${esc(mv.e.route)} trip</b> · ${hm(mv.S0)} → <b>${hm(S)}</b> · ${signed(mv.d)}</span>${msg}
+      <span class="grow"></span>
+      <label class="mv-later"><input type="checkbox" data-mvb="later"${mv.later ? ' checked' : ''}>Also move later trips on this bus</label>
+      <button type="button" class="btn" data-mvb="discard">Discard</button>
+      <button type="button" class="btn btn-primary" data-mvb="go"${ok ? '' : ' disabled'}>Move</button>`;
+  }
+  // apply the move: the bus's row keeps its place in the list, Checks re-check the bus, Undo puts it back
+  function mvApply() {
+    if (!mv || !mv.d) return;
+    if (mv.mode === 'safe' && (mv.amb != null || mv.band.lo > mv.band.hi)) return;
+    const b = busById(mv.bus), d = mv.d, from = mv.S0, route = mv.e.route, tripId = mv.trip, later = mv.later, mode = mv.mode;
+    const KEYS = ['events', 'soc', 'first', 'last', 'util', 'minSoc'];
+    const before = Object.fromEntries(KEYS.map(k => [k, b[k]])), ckBefore = CHECKS.slice(), hadKeep = !!b.keep;
+    const v = mvLayout(b, mv.P, d);
+    v.events = v.events.map(e => e.trip === tripId ? { ...e, retimed: true } : e);
+    if (!hadKeep) b.keep = { first: b.first, util: b.util };   // keep the row where it is in the list
+    Object.assign(b, v);
+    mvExit(); renderKpis();
+    const n = mvChecks(b, before.minSoc);
+    swFlash([b.id]);
+    const what = `${tripId} ${hm(from)} → ${hm(from + d)} (${signed(d)})${later ? ' with the later trips' : ''}`;
+    logEdit('retime', `Moved ${what}`, b.id);
+    const undo = () => {
+      if (swUndo !== undo) return;
+      swUndo = null; toast.classList.remove('on', 'act');
+      Object.assign(b, before); if (!hadKeep) delete b.keep;
+      CHECKS.splice(0, CHECKS.length, ...ckBefore); ckBadge(); ckPaint();
+      render(); renderKpis(); swFlash([b.id]);
+      logEdit('undo', `Undo: Moved ${what}`, b.id);
+      say(`Move undone. The ${route} trip is back at ${hm(from)}.`);
+    };
+    swUndo = undo;
+    sayUndo(`Moved ${route} trip ${hm(from)} → ${hm(from + d)}${n ? ` · ${plural(n, 'new problem')} in Checks` : ''}`, undo, 8000);
+    if (mode === 'free' && n) { const bd = el('checksBadge'); bd.classList.remove('bump'); void bd.offsetWidth; bd.classList.add('bump'); }
+  }
+  // re-check one bus after a move: overlaps, rest between trips, charges that no longer fit, battery
+  function mvChecks(b, minBefore) {
+    for (let k = CHECKS.length - 1; k >= 0; k--) if (CHECKS[k].mv && CHECKS[k].bus === b.id) CHECKS.splice(k, 1);
+    const trips = b.events.filter(e => e.kind === 'trip').sort((p, q) => p.start - q.start), add = [];
+    const c = (sev, title, time, msg, tipTxt) => add.push({ sev, title, bus: b.id, time: hm(time), msg, tip: tipTxt, mv: true, fresh: true, seen: false, at: Date.now() });
+    for (let k = 1; k < trips.length; k++) {
+      const p = trips[k - 1], q = trips[k], gap = q.start - p.end;
+      if (gap < 0) c('problem', 'Trips overlap', q.start, `Trip ${q.trip} at ${hm(q.start)} starts ${-gap} min before the ${hm(p.start)} trip ends`);
+      else if (gap < MV_REST) c('problem', 'No rest time', q.start, `Only ${gap} min turnaround before ${q.trip} (minimum ${MV_REST})`, `Not enough time between two trips (minimum ${MV_REST} min)`);
+    }
+    b.events.filter(e => e.kind === 'charge').forEach(ch => {
+      if (trips.some(t => t.start < ch.end && t.end > ch.start)) c('warning', 'Charge no longer fits', ch.start, `The planned charge at ${hm(ch.start)} no longer fits between ${b.id}'s trips`);
+    });
+    if (b.minSoc < MIN_SOC && b.minSoc < minBefore - .005) {
+      const low = b.soc.reduce((p, q) => q[1] < p[1] ? q : p);
+      c('problem', 'Battery too low', low[0], `Battery falls to ${pct(b.minSoc)} (minimum ${pct(MIN_SOC)})`);
+    }
+    CHECKS.unshift(...add);
+    ckBadge(); ckPaint();
+    return add.filter(v => v.sev === 'problem').length;
+  }
+  // drag along the row (only left and right)
+  function mvTo(raw, step) {
+    const b = busById(mv.bus);
+    let d = Math.round(raw / step) * step, hit = null;
+    if (mv.mode === 'free') {
+      const lo = Math.max(-MV_MAX, T0 - (mv.P.a < 0 ? b.first : mv.S0)), hi = Math.min(MV_MAX, T1 - (mv.P.z >= b.events.length ? b.last : mv.S0 + mv.P.len));
+      if (d <= lo) { if (d < lo && lo === -MV_MAX) hit = 'max'; d = lo; }
+      if (d >= hi) { if (d > hi && hi === MV_MAX) hit = 'max'; d = hi; }
+    } else {
+      const B = mv.band; if (B.lo > B.hi) return;
+      if (mv.S0 + d < B.lo) { d = B.lo - mv.S0; hit = 'l'; }
+      if (mv.S0 + d > B.hi) { d = B.hi - mv.S0; hit = 'r'; }
+    }
+    const wasHit = mv.hit; mv.hit = hit;
+    if (d !== mv.d || hit !== wasHit) mvSetD(d);
+  }
+  function mvNearestGood(d) {   // safe move: the closest start the battery allows
+    const B = mv.band; if (!B.bad.has(mv.S0 + d)) return d;
+    for (let k = 1; k <= B.hi - B.lo; k++) for (const s of [mv.S0 + d - k, mv.S0 + d + k]) if (s >= B.lo && s <= B.hi && !B.bad.has(s)) return s - mv.S0;
+    return 0;
+  }
+  const mvMove = ev => { if (!mvDrag) return; mvTo(mvDrag.d0 + (ev.clientX - mvDrag.sx) / st.ppm, ev.altKey ? 1 : 5); };
+  function mvUp(ev, cancel) {
+    window.removeEventListener('pointermove', mvMove); window.removeEventListener('pointerup', mvUpH); window.removeEventListener('pointercancel', mvCancelH);
+    document.body.classList.remove('mv-drag');
+    const dr = mvDrag; mvDrag = null; if (!mv || !dr) return;
+    if (cancel) { mv.hit = null; mvSetD(dr.d0); return; }
+    if (mv.hit) { mv.hit = mv.hit === 'max' ? null : mv.hit; mvRow(); }
+    if (mv.mode === 'free') { if (mv.d) mvApply(); return; }
+    if (mv.amb != null) { const m = mv.amb; mv.hit = null; mvSetD(mvNearestGood(mv.d)); say(`Battery would drop to ${pct(m)} there, so the trip went back to the nearest time that works.`); }
+  }
+  const mvUpH = ev => mvUp(ev, false), mvCancelH = ev => mvUp(ev, true);
+  inner.addEventListener('pointerdown', ev => {
+    if (!mv || ev.button !== 0) return;
+    if (!ev.target.closest('.g-row.mv-a .ev-trip.mv-t')) return;
+    ev.preventDefault(); ev.stopPropagation();
+    mvDrag = { sx: ev.clientX, d0: mv.d };
+    document.body.classList.add('mv-drag');
+    window.addEventListener('pointermove', mvMove); window.addEventListener('pointerup', mvUpH); window.addEventListener('pointercancel', mvCancelH);
+  }, true);
+  // while moving, the chart belongs to the move: no menus, no other drags, no panels
+  inner.addEventListener('click', ev => {
+    if (!mv || ev.target.closest('#unasToggle, #lanesBtn, #gAxis, .mv-act')) return;
+    ev.stopPropagation(); ev.preventDefault();
+  }, true);
+  const mvButtons = ev => {
+    const b = ev.target.closest('[data-mvb]'); if (!b || !mv) return;
+    if (b.dataset.mvb === 'discard') mvDiscard();
+    else if (b.dataset.mvb === 'go') mvApply();
+  };
+  el('swapBar').addEventListener('click', mvButtons);
+  inner.addEventListener('click', mvButtons);
+  inner.addEventListener('change', ev => {
+    const c = ev.target.closest('[data-mvb="later"]'); if (!c || !mv) return;
+    mv.later = c.checked; mv.hit = null;
+    const d = mv.d; mvPrep(); mv.view = null; mv.d = 0;
+    render();
+    const B = mv.band; mvSetD(Math.max(B.lo, Math.min(B.hi, mv.S0 + d)) - mv.S0);
+    if (mv.amb != null) mvSetD(mvNearestGood(mv.d));
+    const again = inner.querySelector('[data-mvb="later"]'); if (again) again.focus({ preventScroll: true });
+    say(mv.later ? `Every later trip on ${mv.bus} moves with this one.` : 'Only this trip moves.');
+  });
+  document.addEventListener('keydown', ev => {
+    if (!mv) return;
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); if (mvDrag) mvUp(ev, true); else mvDiscard(); return; }
+    if (ev.target.closest('input, textarea, select') ) return;
+    if (ev.key === 'Enter' && !ev.target.closest('button')) { ev.preventDefault(); mvApply(); return; }
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+      ev.preventDefault();
+      mvTo(mv.d + (ev.key === 'ArrowLeft' ? -1 : 1) * (ev.altKey ? 1 : 5), 1);
+      if (mv && mv.amb != null && mv.mode === 'safe') { /* shown in amber; Move stays off */ }
+      const t = inner.querySelector('.ev-trip.mv-t'); if (t) t.focus({ preventScroll: true });
+    }
+  }, true);
 
   inner.addEventListener('click', e => {
     if (e.target.closest('#addBusBtn')) { addBus(); return; }
@@ -1542,8 +2470,7 @@
   el('zoomIn').addEventListener('click', () => { st.ppm = Math.min(6, st.ppm * 1.25); render(); });
   el('zoomOut').addEventListener('click', () => { st.ppm = Math.max(.4, st.ppm / 1.25); render(); });
   el('retimeBtn').addEventListener('click', e => { st.retime = !st.retime; e.currentTarget.setAttribute('aria-pressed', st.retime); });
-  el('swapBtn').addEventListener('click', e => { st.cut = !st.cut; e.currentTarget.setAttribute('aria-pressed', st.cut); el('gantt').classList.toggle('cut', st.cut); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && st.cut) el('swapBtn').click(); });
+  el('swapBtn').addEventListener('click', () => { if (mv) { say('Finish or discard the move first.'); return; } if (sw) swExit(); else swStart(null); });
 
   // ---------- Key numbers (shown in the top drawer) ----------
   // Red count badge, or a green tick circle when nothing needs attention.
@@ -1553,6 +2480,38 @@
     badge.innerHTML = n ? n : OK_TICK;
   }
   let kdClear = false;   // prototype demo switch in the Key numbers drawer
+  // Buses that change route: a bus finishes a trip on one route and runs its next trip on another.
+  // One card per bus: its routes through the day in order, with the time of each change.
+  function switchesHTML() {
+    const list = [];
+    buses.forEach(b => {
+      let prev = null; const chain = [];
+      b.events.forEach(e => {
+        if (e.kind !== 'trip') return;
+        if (!prev) chain.push({ route: e.route });
+        else if (prev.route !== e.route) chain.push({ route: e.route, t: e.start });
+        prev = e;
+      });
+      if (chain.length > 1) list.push({ bus: b.id, chain });
+    });
+    list.sort((a, b) => b.chain.length - a.chain.length || a.bus.localeCompare(b.bus));
+    const n = list.reduce((s, v) => s + v.chain.length - 1, 0);
+    const go = '<svg class="kd-sw-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+    const step = t => `<span class="kd-sw-step" title="Changes at ${hm(t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><small>${hm(t)}</small></span>`;
+    const rows = list.map(v => {
+      const k = v.chain.length - 1, first = v.chain[1].t;
+      const said = v.chain.map(c => c.t ? `then ${c.route} from ${hm(c.t)}` : c.route).join(', ');
+      return `<li><button type="button" class="kd-sw-i" data-sw-bus="${v.bus}" data-sw-t="${hm(first)}" aria-label="${v.bus}: ${esc(said)}. Show in the chart" title="Show ${v.bus} in the chart">
+        <span class="kd-sw-r"><b class="kd-sw-bus">${v.bus}</b><span class="kd-sw-n">changes route ${k === 1 ? 'once' : k + ' times'}</span><span class="grow"></span>${go}</span>
+        <span class="kd-sw-c">${v.chain.map(c => (c.t ? step(c.t) : '') + routeChip(c.route)).join('')}</span>
+      </button></li>`;
+    }).join('');
+    return `<aside class="kd-sw" aria-labelledby="kdSwT">
+      <div class="kd-sw-head"><div class="kd-sw-t" id="kdSwT" title="A bus finishes a trip on one route, then runs its next trip on another route">Buses that change route</div><div class="kd-sw-s">${list.length ? `${list.length} buses, ${n} changes. Each bus shows its routes in the order it runs them.` : 'Every bus stays on one route all day.'}</div></div>
+      <ul class="kd-sw-list">${rows}</ul>
+    </aside>`;
+  }
+  el('kdBody').addEventListener('click', e => { const b = e.target.closest('[data-sw-bus]'); if (b) jumpToBus(b.dataset.swBus, b.dataset.swT); });
   function renderKpis() {
     const trips = buses.reduce((s, b) => s + b.trips, 0), total = trips + unassigned.length;
     const svcMin = buses.reduce((s, b) => s + b.events.filter(e => e.kind === 'trip').reduce((a, e) => a + e.end - e.start, 0), 0);
@@ -1601,7 +2560,7 @@
     el('keyNumBtn').setAttribute('aria-label', alerts ? `Plan Overview, ${alerts} need attention` : 'Plan Overview, all fine');
     // One plain grid, the numbers that need attention (red) first.
     const all = [...main, ...details, ...more], shown = kdClear ? all : [...all.filter(c => c.t === 'warn'), ...all.filter(c => c.t !== 'warn')];
-    el('kdBody').innerHTML = `<div class="kd-grid">${shown.map(card).join('')}</div>`;
+    el('kdBody').innerHTML = `<div class="kd-split"><div class="kd-grid">${shown.map(card).join('')}</div>${switchesHTML()}</div>`;
     el('kdWarn').textContent = kdClear ? '' : `This timetable needs at least 52 buses at its peak; with Fleet ${FLEET_CAP}, ${unassigned.length} trips cannot run and the ones carrying the fewest passengers were left out.`;
   }
 

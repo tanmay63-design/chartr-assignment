@@ -22,32 +22,19 @@
       <h1>Fleet Studio</h1>
     </div>
 
-    <!-- Plan -->
-    <div class="dd" data-dd="plan">
+    <!-- Plan + version: each plan opens a submenu to pick Working copy or Optimised -->
+    <div class="dd plan-dd" data-dd="plan">
       <button type="button" class="btn dd-trigger" aria-haspopup="menu" aria-expanded="false">
         <span class="cap">Plan</span>
         <span class="val trunc" id="planLabel">Nehru Place Part 1 · 50K · all e-bus</span>
+        <span class="ver-tag" id="verTag"><span class="dirty-dot" id="copyDot"></span><span id="copyLabel">Working copy</span></span>
         <svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg>
       </button>
-      <div class="menu" role="menu" style="width:360px">
+      <div class="menu plan-menu" role="menu" style="width:360px">
         <div class="menu-head">Saved plans</div>
         <div id="planList"></div>
         <div class="menu-sep"></div>
         <button type="button" class="mi mi-link"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New plan</button>
-      </div>
-    </div>
-
-    <!-- Working copy -->
-    <div class="dd" data-dd="copy">
-      <button type="button" class="btn dd-trigger" aria-haspopup="menu" aria-expanded="false">
-        <span class="dirty-dot" id="copyDot"></span>
-        <span class="val" id="copyLabel">Working copy</span>
-        <span class="pill-edited" id="copyPill">edited</span>
-        <svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
-      <div class="menu" role="menu" style="width:300px">
-        <div class="menu-head">Versions</div>
-        <div id="copyList"></div>
       </div>
     </div>
 
@@ -218,6 +205,9 @@
           <button type="button" class="btn" id="rangeBtn" aria-haspopup="dialog" title="How far each bus type can go on one charge">
             <svg viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M6 11v2M10 11v2"/></svg>Range Table
           </button>
+          <button type="button" class="btn" id="allMapBtn" aria-haspopup="dialog" title="Every route, trip and bus on one map">
+            <svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>All routes map
+          </button>
           <span class="s-sep" aria-hidden="true"></span>
         </span>
         <div class="seg s-seg" id="clockSeg" role="group" aria-label="Clock">
@@ -277,7 +267,7 @@
             <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
           </div>
         </div>
-        <div class="g-swapbar" id="swapBar">Click a bus at the time you want to cut it. Esc cancels.</div>
+        <div class="g-swapbar" id="swapBar" role="status" aria-live="polite"></div>
         <div class="g-scroll" id="gScroll"><div class="g-inner" id="gInner"></div></div>
         <div class="g-foot">
           <span class="s-pill s-ok" title="Simulated vehicle feed is up">
@@ -305,7 +295,11 @@
       <!-- ============ BUS DETAILS (opens from a bus label) ============ -->
       <div class="side-col" id="sideCol" hidden>
       <!-- Checks, docked: the Checks panel moves in here from the top-bar popup -->
+      <!-- Swap tails: steps 2 and 3 (pick the second bus, check the result) -->
+      <aside class="bp sw-panel" id="swapPanel" aria-label="Swap tails" hidden></aside>
       <aside class="bp ck-dock" id="ckDock" aria-label="Checks" hidden></aside>
+      <!-- All routes map, docked: the map window moves in here -->
+      <aside class="bp map-dock" id="mapDock" aria-label="All routes map" hidden></aside>
       <aside class="bp" id="busPanel" aria-label="Bus details" hidden>
         <div class="bp-head" id="bpHead"></div>
         <div class="bp-body" id="bpBody"></div>

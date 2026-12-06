@@ -43,9 +43,7 @@ const plans = [
 ];
 const copies = [
   { name: 'Working copy', get meta() { const n = window.rwEdits ? window.rwEdits.count() : 7; return `Unsaved · ${n} edit${n === 1 ? '' : 's'} since v3`; }, dirty: true },
-  { name: 'Saved v3', meta: '04 Dec, 18:20 · A. Sharma', dirty: false },
-  { name: 'Saved v2', meta: '02 Dec, 11:05 · auto-save', dirty: false },
-  { name: 'Optimiser output', meta: 'Original result · read-only', dirty: false }
+  { name: 'Optimised', meta: 'Optimiser output · read-only', dirty: false }
 ];
 const views = [
   { name: 'Buses', meta: 'Bus days – one lane per bus', icon: '<path d="M8 6v6M15 6v6M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><circle cx="16" cy="18" r="2"/>' },
@@ -68,15 +66,51 @@ function renderList(el, items, key, withIcon) {
   }));
 }
 
+// Plans: each plan opens a submenu (to the right) with its versions: Working copy or Optimised
+const CHEV_R = '<svg viewBox="0 0 24 24" class="mi-chev"><path d="m9 18 6-6-6-6"/></svg>';
+function renderPlans() {
+  const el = document.getElementById('planList');
+  el.innerHTML = plans.map((p, i) => `
+    <div class="mi-sub" data-i="${i}">
+      <button type="button" class="mi${i === state.plan ? ' selected' : ''}" role="menuitem" aria-haspopup="menu" aria-expanded="false">
+        <span class="mi-body"><span class="mi-title">${p.name}</span><span class="mi-meta">${p.meta}${i === state.plan ? ` · <b class="mi-ver">${copies[state.copy].name}</b>` : ''}</span></span>
+        ${CHEV_R}
+      </button>
+      <div class="menu sub-menu ver-menu" role="menu" aria-label="Version of ${p.name}">
+        <div class="menu-head">Version</div>
+        ${copies.map((c, k) => `<button type="button" class="mi${k === 0 ? ' ver-work' : ''}" role="menuitemradio" data-v="${k}" aria-checked="${i === state.plan && k === state.copy}">
+          <span class="ver-ic ${c.dirty ? 'dirty' : 'clean'}"></span>
+          <span class="mi-body"><span class="mi-title">${c.name}</span><span class="mi-meta">${i === state.plan || !c.dirty ? c.meta : 'No edits yet'}</span></span>${CHECK}</button>`).join('')}
+      </div>
+    </div>`).join('');
+  el.querySelectorAll('.mi-sub').forEach(sub => {
+    const btn = sub.querySelector(':scope > .mi');
+    const open = () => {
+      clearTimeout(subTimer);
+      el.querySelectorAll('.mi-sub.open').forEach(o => { if (o !== sub) { o.classList.remove('open'); o.firstElementChild.setAttribute('aria-expanded', 'false'); } });
+      sub.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+    };
+    sub.addEventListener('mouseenter', open);
+    sub.addEventListener('mouseleave', () => { subTimer = setTimeout(() => { sub.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }, 200); });
+    btn.addEventListener('click', open);
+    btn.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); sub.querySelector('[data-v]').focus(); } });
+    sub.querySelectorAll('[data-v]').forEach(v => {
+      v.addEventListener('click', () => { state.plan = +sub.dataset.i; state.copy = +v.dataset.v; closeAll(); render(); });
+      v.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); sub.classList.remove('open'); btn.focus(); } });
+    });
+  });
+}
+let subTimer;
+
 function render() {
-  renderList(document.getElementById('planList'), plans, 'plan');
-  renderList(document.getElementById('copyList'), copies, 'copy');
+  renderPlans();
   renderList(document.getElementById('viewList'), views, 'view', true);
   document.getElementById('planLabel').textContent = plans[state.plan].name;
   const c = copies[state.copy];
   document.getElementById('copyLabel').textContent = c.name;
   document.getElementById('copyDot').style.display = c.dirty ? '' : 'none';
-  document.getElementById('copyPill').style.display = c.dirty ? '' : 'none';
+  document.getElementById('verTag').classList.toggle('clean', !c.dirty);
+  document.getElementById('verTag').title = c.dirty ? `${c.name} · edited, not saved` : c.name;
   const v = views[state.view];
   document.getElementById('viewLabel').textContent = v.name;
   document.getElementById('viewIcon').innerHTML = `<svg viewBox="0 0 24 24">${v.icon}</svg>`;
@@ -88,6 +122,7 @@ function render() {
 
 // ---- Dropdowns ----
 function closeAll() {
+  document.querySelectorAll('.plan-menu .mi-sub.open').forEach(o => o.classList.remove('open'));
   document.querySelectorAll('.dd.open').forEach(d => {
     d.classList.remove('open');
     d.querySelector('.dd-trigger').setAttribute('aria-expanded', 'false');
