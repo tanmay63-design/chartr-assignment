@@ -2584,7 +2584,14 @@
   el('kdOk').addEventListener('click', closeKd);
   el('kdDemoClear').addEventListener('change', e => { kdClear = e.target.checked; renderKpis(); });
   kdBg.addEventListener('click', closeKd);
-  el('keyNumBtn').addEventListener('click', () => kd.classList.contains('open') ? closeKd() : openKd());
+  const kdBtn = el('keyNumBtn');
+  kdBtn.addEventListener('click', () => kd.classList.contains('open') ? closeKd() : openKd());
+  el('kdClose').addEventListener('click', closeKd);
+  // Click anywhere outside the drawer (the chart below, the top bar, the sidebar) closes it.
+  document.addEventListener('pointerdown', e => {
+    if (kd.hidden || !kd.classList.contains('open') || kd.contains(e.target) || kdBtn.contains(e.target)) return;
+    closeKd();
+  }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !kd.hidden) closeKd(); });
 
   // ---------- Checks: notification-style list under the top-bar button (data from the live software) ----------

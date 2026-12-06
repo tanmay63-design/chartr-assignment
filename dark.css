@@ -850,3 +850,9 @@ html[data-theme="dark"] .ver-tag.clean{background:var(--s3);color:var(--ink-2)}
 html[data-theme="dark"] .mi-ver{color:var(--blue)}
 html[data-theme="dark"] .ver-ic.dirty{background:var(--orange)}
 html[data-theme="dark"] .ver-ic.clean{background:#94a3b8}
+@supports not selector(::-webkit-scrollbar){
+html[data-theme="dark"] .kd-sw-list{scrollbar-color:#3c4757 transparent}
+}
+html[data-theme="dark"] .kd-sw-list::-webkit-scrollbar-track{background:transparent}
+html[data-theme="dark"] .kd-sw-list::-webkit-scrollbar-thumb{background:#3c4757}
+html[data-theme="dark"] .kd-sw-list::-webkit-scrollbar-thumb:hover{background:#94a3b8}

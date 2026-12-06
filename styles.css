@@ -1642,3 +1642,13 @@ body.mv-drag,body.mv-drag *{cursor:ew-resize !important;user-select:none}
 .ver-ic{width:8px;height:8px;flex:none;border-radius:50%;margin:0 2px}
 .ver-ic.dirty{background:var(--orange)}
 .ver-ic.clean{background:#94a3b8}
+
+/* Plan Overview: close button top right, slim scrollbar on the route-switch list */
+.kd-head{align-items:center}
+.kd-x{margin-left:4px}
+@supports not selector(::-webkit-scrollbar){.kd-sw-list{scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}}   /* Firefox; Chrome uses the rules below (no arrows) */
+.kd-sw-list::-webkit-scrollbar{width:6px}
+.kd-sw-list::-webkit-scrollbar-button{display:none;height:0}
+.kd-sw-list::-webkit-scrollbar-track{background:transparent}
+.kd-sw-list::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}
+.kd-sw-list::-webkit-scrollbar-thumb:hover{background:#94a3b8}
