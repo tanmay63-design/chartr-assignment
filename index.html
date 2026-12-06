@@ -7,6 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dark.css">
+<link rel="stylesheet" href="dark-extra.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('rw.theme')==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
 </head>
 <body>
 <div class="app collapsed" id="app">
@@ -76,7 +79,12 @@
         <div class="ck-pop" id="checksPop" role="dialog" aria-label="Checks" hidden>
           <div class="ck-head">
             <div><div class="ck-title">Checks</div><div class="ck-sum" id="ckSum"></div></div>
-            <button type="button" class="cp-x" id="ckClose" aria-label="Close checks"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            <div class="ck-head-act">
+              <button type="button" class="ck-dock-link" id="ckDockBtn" title="Keep the checks open on the right, next to the bus details">
+                <svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg><span>Open in side panel</span>
+              </button>
+              <button type="button" class="cp-x" id="ckClose" aria-label="Close checks"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            </div>
           </div>
           <div class="ck-tabs" role="tablist" id="ckTabs">
             <button type="button" role="tab" data-f="all" aria-selected="true">All <span></span></button>
@@ -87,7 +95,22 @@
           <div class="ck-foot">
             <label class="demo-sw"><input type="checkbox" id="ckGlow" checked><span class="sw"></span>Glow on the badge</label>
             <label class="demo-sw" title="Prototype only: shows how the Checks badge looks when there are no checks"><input type="checkbox" id="ckDemoClear"><span class="sw"></span>Demo: no checks</label>
+            <label class="demo-sw" title="Prototype only: 3 seconds after you turn this on, a new check arrives and a notification shows under the Checks button"><input type="checkbox" id="ckLive"><span class="sw"></span>Demo: live new checks</label>
           </div>
+        </div>
+        <!-- Demo: a new check arriving while the Checks panel is closed -->
+        <div class="ck-toast" id="ckToast" role="status" aria-live="polite" hidden>
+          <div class="ckt-head">
+            <span class="ckt-live"><i></i>New check</span>
+            <span class="ckt-when" id="ckToastWhen">just now</span>
+            <button type="button" class="cp-x ckt-x" id="ckToastClose" aria-label="Dismiss"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </div>
+          <button type="button" class="ckt-body" id="ckToastBody"></button>
+          <div class="ckt-foot">
+            <button type="button" class="ckt-btn" id="ckToastAll">See all checks</button>
+            <button type="button" class="ckt-btn ckt-go" id="ckToastGo">Show on chart</button>
+          </div>
+          <span class="ckt-timer" id="ckToastTimer"></span>
         </div>
       </div>
       <button type="button" class="btn btn-icon" id="hideChromeBtn" aria-label="Hide top bar and sidebar" title="Hide top bar and sidebar">
@@ -110,6 +133,14 @@
           <div class="menu-sep"></div>
           <button type="button" class="mi" role="menuitem" id="breaksOpenBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/></svg><span class="grow">Breaks Settings</span></button>
           <button type="button" class="mi" role="menuitem" id="leversOpenBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span class="grow" title="Number of buses, chargers, battery limit and other rules">Fleet &amp; rules</span><span class="on-tag" id="leversTag" hidden>Edited</span></button>
+          <div class="menu-sep"></div>
+          <div class="mi-sub" id="themeSub">
+            <button type="button" class="mi" role="menuitem" id="themeBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="themeMenu"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span class="grow">Theme</span><span class="hint" id="themeHint">Light</span><svg viewBox="0 0 24 24" class="mi-chev"><path d="m9 18 6-6-6-6"/></svg></button>
+            <div class="menu sub-menu" id="themeMenu" role="menu" aria-label="Theme">
+              <button type="button" class="mi" role="menuitemradio" data-theme-opt="light" aria-checked="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span class="grow">Light mode</span><svg viewBox="0 0 24 24" class="check"><path d="M20 6 9 17l-5-5"/></svg></button>
+              <button type="button" class="mi" role="menuitemradio" data-theme-opt="dark" aria-checked="false"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="grow">Dark mode</span><svg viewBox="0 0 24 24" class="check"><path d="M20 6 9 17l-5-5"/></svg></button>
+            </div>
+          </div>
           <div class="menu-sep"></div>
           <button type="button" class="mi mi-danger" id="discardBtn"><svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="grow">Discard changes</span></button>
         </div>
@@ -236,7 +267,7 @@
           </label>
           <span class="grow"></span>
           <button type="button" class="g-btn" id="retimeBtn" aria-pressed="false" title="Drag a trip along its own row to change its time. Passengers will see the new time.">
-            <svg viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>Move time
+            <svg viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>Retime
           </button>
           <button type="button" class="g-btn" id="swapBtn" aria-pressed="false" title="Cut two buses at a time and swap everything after the cut">
             <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>Swap tails
@@ -272,6 +303,9 @@
       <div class="splitter" id="bpSplit" role="separator" aria-orientation="vertical" aria-label="Resize bus details" tabindex="0" title="Drag to resize · double-click to reset" hidden></div>
 
       <!-- ============ BUS DETAILS (opens from a bus label) ============ -->
+      <div class="side-col" id="sideCol" hidden>
+      <!-- Checks, docked: the Checks panel moves in here from the top-bar popup -->
+      <aside class="bp ck-dock" id="ckDock" aria-label="Checks" hidden></aside>
       <aside class="bp" id="busPanel" aria-label="Bus details" hidden>
         <div class="bp-head" id="bpHead"></div>
         <div class="bp-body" id="bpBody"></div>
@@ -284,6 +318,7 @@
           </button>
         </div>
       </aside>
+      </div>
 
       <section class="workspace" id="otherView" aria-label="Workspace">
         <span><b id="wsView">Route lens</b> view</span>
@@ -299,7 +334,7 @@
   <!-- ============ ALERTS POPUP (live buses vs the plan); opens on hover of the alerts pill ============ -->
   <div class="ck-pop al-pop" id="alertsPop" role="dialog" aria-label="Alerts" hidden>
     <div class="ck-head">
-      <div><div class="ck-title">Alerts <span class="al-live"><i></i>Live</span></div><div class="al-sub" id="alSub"></div><div class="ck-sum" id="alSum"></div></div>
+      <div><div class="ck-title">Alerts <span class="al-live">Live</span></div><div class="al-sub" id="alSub"></div><div class="ck-sum" id="alSum"></div></div>
       <button type="button" class="cp-x" id="alClose" aria-label="Close alerts"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div class="ck-tabs" role="tablist" id="alTabs" aria-label="Filter alerts">
@@ -419,7 +454,7 @@
       </div>
       <p class="r-sum">10 XL-range e-bus (12 m) buses run 14 of 45 trips only they can run (1,389 of 3,105 passengers); about 13 would run them all. 35 trips (813 passengers) are beyond every e-bus range.</p>
       <div class="r-wrap"><table class="r-table" id="rangeTable"></table></div>
-      <button type="button" class="r-more" id="rangeMore">Show fewer</button>
+      <button type="button" class="r-more" id="rangeMore">Show less</button>
     </div>
   </div>
 
@@ -443,5 +478,6 @@
 <script src="alerts.js"></script>
 <script src="strip.js"></script>
 <script src="settings.js"></script>
+<script src="theme.js"></script>
 </body>
 </html>

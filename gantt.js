@@ -250,8 +250,8 @@
       return `M${f.join(' L')} L${r.join(' L')} Z`;
     };
     let g = '';
-    for (let v = 0; v <= top; v += 10) g += `<line x1="${PADL}" x2="${OW - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eef2f7"/><text x="${PADL - 6}" y="${Y(v) + 3.5}" text-anchor="end" class="o-ax">${v}</text>`;
-    for (let m = Math.ceil(T0 / 120) * 120; m <= T1; m += 120) g += `<line x1="${X(m)}" x2="${X(m)}" y1="${OH - PADB}" y2="${OH - PADB + 4}" stroke="#d3dae3"/><text x="${X(m)}" y="${OH - 8}" text-anchor="middle" class="o-ax">${hm(m)}${m >= 1440 ? ' +1' : ''}</text>`;
+    for (let v = 0; v <= top; v += 10) g += `<line x1="${PADL}" x2="${OW - 8}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--grid)"/><text x="${PADL - 6}" y="${Y(v) + 3.5}" text-anchor="end" class="o-ax">${v}</text>`;
+    for (let m = Math.ceil(T0 / 120) * 120; m <= T1; m += 120) g += `<line x1="${X(m)}" x2="${X(m)}" y1="${OH - PADB}" y2="${OH - PADB + 4}" style="stroke:var(--line)"/><text x="${X(m)}" y="${OH - 8}" text-anchor="middle" class="o-ax">${hm(m)}${m >= 1440 ? ' +1' : ''}</text>`;
     const zero = Array(d.n).fill(0);
     return `<svg viewBox="0 0 ${OW} ${OH}" class="o-svg" id="oSvg">${g}
       <path d="${area(zero, d.svc)}" fill="#2e5da8" fill-opacity=".22" stroke="#2e5da8" stroke-width="1"/>
@@ -260,7 +260,7 @@
       <line x1="${PADL}" x2="${OW - 8}" y1="${Y(FLEET_CAP)}" y2="${Y(FLEET_CAP)}" stroke="#ee4f73" stroke-dasharray="5 4" stroke-width="1.2"/>
       <text x="${OW - 10}" y="${Y(FLEET_CAP) - 5}" text-anchor="end" class="o-cap">Fleet ${FLEET_CAP}</text>
       <line id="oPlay" x1="${X(st.playhead)}" x2="${X(st.playhead)}" y1="${PADT}" y2="${OH - PADB}" stroke="#ff6422" stroke-width="2"/>
-      <line id="oHover" y1="${PADT}" y2="${OH - PADB}" stroke="#0f1b2b" stroke-opacity=".35" stroke-dasharray="3 3" visibility="hidden"/>
+      <line id="oHover" y1="${PADT}" y2="${OH - PADB}" style="stroke:var(--ink)" stroke-opacity=".35" stroke-dasharray="3 3" visibility="hidden"/>
       <rect x="${PADL}" y="${PADT}" width="${OW - PADL - 8}" height="${OH - PADT - PADB}" fill="transparent" id="oHit"/></svg>`;
   }
   function openOut() {
@@ -310,7 +310,7 @@
     ['AIRPORT', 52, LE, 19, 40, 0, 0]
   ];
   const RANGE_FEW = 10;
-  let rangeAll = false;
+  let rangeAll = true;   // opens with every route listed; "Show less" folds it
   // Sortable columns: click a header to sort, again to reverse, a third time to go back to the original order.
   const RCOLS = [
     { k: 'route', l: 'Route', v: r => r[0], text: true },
@@ -349,7 +349,7 @@
       return `<th class="${c.text ? '' : 'num'}" aria-sort="${sort}"><button type="button" class="r-sort${on ? ' on' : ''}" data-k="${c.k}">${c.l}${ic}</button></th>`;
     };
     el('rangeTable').innerHTML = `<thead><tr>${RCOLS.map(th).join('')}</tr></thead><tbody>${rows}</tbody>`;
-    el('rangeMore').textContent = rangeAll ? 'Show fewer' : `Show all ${RANGE.length} routes`;
+    el('rangeMore').textContent = rangeAll ? 'Show less' : `Show all ${RANGE.length} routes`;
   }
   el('rangeTable').addEventListener('click', e => {
     const b = e.target.closest('.r-sort'); if (!b) return;
@@ -385,6 +385,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !el('unasModal').hidden) closeUnasList(); });
 
   function openRange() {
+    rangeAll = true;   // always open with the full list
     paintRange();
     el('rangeModal').hidden = false; el('rangeClose').focus();
   }
@@ -518,7 +519,7 @@
     const busId = t.closest('.g-row').dataset.bus, b = buses.find(v => v.id === busId);
     const e = b && b.events.find(v => v.kind === 'trip' && v.trip === t.dataset.trip); if (!e) return '';
     const dir = e.dir > 0 ? 'UP' : 'DOWN', lf = Math.max(0, Math.min(1, e.lf));
-    return `<div class="tt-h"><span class="tt-rt"><em>Route Name</em><span><i class="tt-sw" style="background:${tripColor(e)}"></i><b>${esc(e.route)}</b><span class="tt-dir">${dir}</span></span></span>${e.retimed ? '<span class="tt-tag">Time moved</span>' : ''}<span class="tt-id"><em>Trip Name</em>${esc(e.trip)}</span></div>
+    return `<div class="tt-h"><span class="tt-rt"><em>Route Name</em><span><i class="tt-sw" style="background:${tripColor(e)}"></i><b>${esc(e.route)}</b><span class="tt-dir">${dir}</span></span></span>${e.retimed ? '<span class="tt-tag">Retimed</span>' : ''}<span class="tt-id"><em>Trip Name</em>${esc(e.trip)}</span></div>
       <div class="tt-time"><b>${hm(e.start)}</b><span>→</span><b>${hm(e.end)}</b><span class="cp-mut">${durTxt(e.end - e.start)}</span></div>
       <div class="tt-load"><div class="tt-load-t"><span><b>${e.pax}</b> pax</span><span>load <b>${pct(lf)}</b></span></div><div class="tt-bar"><i style="width:${(lf * 100).toFixed(0)}%;background:${lf > .85 ? '#ee4f73' : lf > .5 ? '#f59e0b' : 'var(--blue)'}"></i></div></div>
       <div class="tt-bus"><span>Bus</span><b>${b.id}</b><span class="cp-mut">· ${esc(b.type)}</span>${e.added ? '<span class="tt-new">Added from unassigned</span>' : ''}</div>
@@ -1015,13 +1016,19 @@
 
   // ---------- Bus details panel (right side) ----------
   const bp = el('busPanel');
-  function openBus(id) { st.panelBus = id; st.selBus = id; st.selTrip = null; bp.hidden = false; el('bpSplit').hidden = false; render(); if (kbInput) el('bpHead').querySelector('.cp-x').focus({ preventScroll: true }); }
+  function openBus(id) { st.panelBus = id; st.selBus = id; st.selTrip = null; bp.hidden = false; syncSide(); render(); if (kbInput) el('bpHead').querySelector('.cp-x').focus({ preventScroll: true }); }
   // A bus row stays highlighted while any view of it is open: the side panel, its map window or its floating window.
+  // The right column holds the bus details and/or the docked Checks; it and its resize line show while either is open.
+  function syncSide() {
+    const dock = el('ckDock'), any = !bp.hidden || !dock.hidden;
+    el('sideCol').hidden = !any; el('bpSplit').hidden = !any;
+    el('sideCol').classList.toggle('both', !bp.hidden && !dock.hidden);
+  }
   const busViewOpen = id => !!id && (st.panelBus === id || maps.has(id) || floats.has(id));
   hasView = id => maps.has(id) || floats.has(id);
   function releaseSel(id) { if (st.selBus === id && !busViewOpen(id)) st.selBus = null; render(); }
   function closeBus() {
-    const id = st.panelBus; st.panelBus = null; if (!busViewOpen(id)) st.selBus = null; bp.hidden = true; el('bpSplit').hidden = true; render();
+    const id = st.panelBus; st.panelBus = null; if (!busViewOpen(id)) st.selBus = null; bp.hidden = true; syncSide(); render();
     const lab = inner.querySelector(`.g-lab[data-select="${id}"]`); if (lab && kbInput) { lab.tabIndex = -1; lab.focus({ preventScroll: true }); }   // give focus back only to keyboard users
   }
   // keep the panel's "now" figures in step with the playhead, at most once per studio minute
@@ -1041,7 +1048,7 @@
     const sd = hashId(b.id);
     const field = []; for (let m = b.first + 20; m <= Math.min(st.playhead, b.last); m += 75) field.push([m, Math.max(0, socAt(b, m) - .02 - sd * .05 + ((m * 7919) % 100) / 2500)]);
     let g = '';
-    [0, .5, 1].forEach(v => { g += `<line x1="${L}" x2="${CW - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eef2f7"/><text x="${L - 5}" y="${Y(v) + 3}" text-anchor="end" class="bc-ax">${v * 100}%</text>`; });
+    [0, .5, 1].forEach(v => { g += `<line x1="${L}" x2="${CW - R}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--grid)"/><text x="${L - 5}" y="${Y(v) + 3}" text-anchor="end" class="bc-ax">${v * 100}%</text>`; });
     for (let m = Math.ceil(T0 / (CW > 500 ? 120 : 240)) * (CW > 500 ? 120 : 240); m <= T1; m += CW > 500 ? 120 : 240) g += `<text x="${X(m)}" y="${CH - 4}" text-anchor="middle" class="bc-ax">${hm(m)}</text>`;
     return `<svg class="bc" viewBox="0 0 ${CW} ${CH}" role="img" aria-label="Battery of ${b.id}: plan line and field readings over the day">${g}
       ${b.events.filter(v => v.kind === 'charge').map(c => `<rect x="${X(c.start)}" y="${T}" width="${Math.max(2, X(c.end) - X(c.start))}" height="${CH - T - B}" fill="#12b981" fill-opacity=".15"/>`).join('')}
@@ -1146,10 +1153,10 @@
     const Y = mode === 'time' ? v => T + (1 - v) * (H2 - T - B) : v => T + (1 - v / topKw) * (H2 - T - B);
     let g = '';
     const yt = mode === 'time' ? [0, .25, .5, .75, 1] : [0, .25, .5, .75, 1].map(f => Math.round(topKw * f));
-    yt.forEach(v => { g += `<line x1="${L}" x2="${W2 - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eef2f7"/><text x="${L - 5}" y="${Y(v) + 3}" text-anchor="end" class="bc-ax">${mode === 'time' ? v * 100 + '%' : v}</text>`; });
+    yt.forEach(v => { g += `<line x1="${L}" x2="${W2 - R}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--grid)"/><text x="${L - 5}" y="${Y(v) + 3}" text-anchor="end" class="bc-ax">${mode === 'time' ? v * 100 + '%' : v}</text>`; });
     const xt = mode === 'time' ? Array.from({ length: 5 }, (_, i) => Math.round(maxT * i / 4)) : [0, .2, .4, .6, .8, 1];
     xt.forEach(v => { g += `<text x="${X(v)}" y="${H2 - 6}" text-anchor="middle" class="bc-ax">${mode === 'time' ? v + 'm' : v * 100 + '%'}</text>`; });
-    if (mode === 'power') g += `<line x1="${X(.8)}" x2="${X(.8)}" y1="${T}" y2="${H2 - B}" stroke="#cbd5e1" stroke-dasharray="3 3"/><text x="${X(.8) + 4}" y="${T + 9}" class="bc-ax">taper from 80%</text>`;
+    if (mode === 'power') g += `<line x1="${X(.8)}" x2="${X(.8)}" y1="${T}" y2="${H2 - B}" style="stroke:var(--line)" stroke-dasharray="3 3"/><text x="${X(.8) + 4}" y="${T + 9}" class="bc-ax">taper from 80%</text>`;
     const lines = cs.map((c, i) => `<polyline fill="none" stroke="${CC[i % CC.length]}" stroke-width="1.8" points="${c.pts.map(([t, s, kw]) => mode === 'time' ? X(t).toFixed(1) + ',' + Y(s).toFixed(1) : X(s).toFixed(1) + ',' + Y(kw).toFixed(1)).join(' ')}"/>`).join('');
     return `<svg class="bc" viewBox="0 0 ${W2} ${H2}" role="img" aria-label="${mode === 'time' ? 'Battery level against minutes on the charger' : 'Charging power against battery level'}">${g}${lines}</svg>`;
   }
@@ -1643,16 +1650,16 @@
     warning: '<svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>'
   };
   const ck = { f: 'all' }, ckPop = el('checksPop'), ckBtn = el('checksBtn');
-  const nProb = CHECKS.filter(c => c.sev === 'problem').length, nWarn = CHECKS.length - nProb;
   // Glow on/off is remembered; "no checks" is a prototype demo switch.
   try { ck.glow = localStorage.getItem('rw.checksGlow') !== '0'; } catch (_) { ck.glow = true; }
   el('ckGlow').checked = ck.glow;
   function ckBadge() {
+    const nProb = CHECKS.filter(c => c.sev === 'problem').length, nWarn = CHECKS.length - nProb;
     const p = ck.clear ? 0 : nProb, w = ck.clear ? 0 : nWarn;
     setBadge(el('checksBadge'), p);
     el('checksBadge').classList.toggle('glow', ck.glow && p > 0);
     ckBtn.setAttribute('aria-label', p || w ? `Checks, ${p} problems and ${w} warnings` : 'Checks, all clear');
-    el('ckSum').innerHTML = p || w ? `<b class="ck-p">${p} problems</b> · <b class="ck-w">${w} warnings</b>` : '<b class="ck-ok">All clear</b>';
+    el('ckSum').innerHTML = p || w ? '' : '<b class="ck-ok">All clear</b>';   // counts live on the coloured chips below
     const tabN = { all: p + w, problem: p, warning: w };
     el('ckTabs').querySelectorAll('button').forEach(b => { b.querySelector('span').textContent = tabN[b.dataset.f]; });
   }
@@ -1669,25 +1676,139 @@
       return;
     }
     el('ckList').innerHTML = CHECKS.map((c, i) => ck.f !== 'all' && c.sev !== ck.f ? '' :
-      `<button type="button" class="ck-i ${c.sev}" data-i="${i}"${c.tip ? ` title="${esc(c.tip)}"` : ''}>
+      `<button type="button" class="ck-i ${c.sev}${c.fresh ? ' fresh' : ''}" data-i="${i}"${c.tip ? ` title="${esc(c.tip)}"` : ''}>
         <span class="ck-ic">${CK_IC[c.sev]}</span>
-        <span class="ck-x"><span class="ck-t"><b>${esc(c.title)}</b><em>${c.bus} · ${c.time}</em></span><span class="ck-m">${esc(c.msg)}</span></span>
+        <span class="ck-x"><span class="ck-t"><b>${esc(c.title)}${c.fresh ? '<span class="ck-new">New</span>' : ''}</b><em>${c.bus} · ${c.time}</em></span><span class="ck-m">${esc(c.msg)}</span></span>
       </button>`).join('');
   }
-  function ckOpen() { ckPaint(); ckPop.hidden = false; ckBtn.setAttribute('aria-expanded', 'true'); el('ckClose').focus({ preventScroll: true }); }
-  function ckClose(refocus) { if (ckPop.hidden) return; ckPop.hidden = true; ckBtn.setAttribute('aria-expanded', 'false'); if (refocus) ckBtn.focus(); }
-  ckBtn.addEventListener('click', e => { e.stopPropagation(); ckPop.hidden ? ckOpen() : ckClose(); });
+  // Checks open either as the popup under the button or docked in the right column (next to the bus details).
+  const ckDock = el('ckDock');
+  const ckShown = () => ck.docked ? !ckDock.hidden : !ckPop.hidden;
+  function ckOpen() {
+    toastHide(); ckPaint();
+    if (ck.docked) { ckDock.hidden = false; syncSide(); render(); } else ckPop.hidden = false;
+    ckBtn.setAttribute('aria-expanded', 'true');
+    if (!ck.docked || kbInput) el('ckClose').focus({ preventScroll: true });
+  }
+  function ckClose(refocus) {
+    if (!ckShown()) return;
+    CHECKS.forEach(c => { if (c.seen) c.fresh = false; });
+    if (ck.docked) { ckDock.hidden = true; ckSetDock(false, false); }   // closing the docked panel puts it back: next open is the popup
+    else ckPop.hidden = true;
+    ckBtn.setAttribute('aria-expanded', 'false'); if (refocus) ckBtn.focus();
+  }
+  // Move the panel's parts between the popup and the dock; the link in the header switches it.
+  function ckSetDock(on, open) {
+    const from = on ? ckPop : ckDock, to = on ? ckDock : ckPop;
+    const wasOpen = ckShown(), fromRect = wasOpen ? from.getBoundingClientRect() : null;
+    if (wasOpen) { ck.docked ? (ckDock.hidden = true) : (ckPop.hidden = true); }
+    [...from.children].filter(n => n.id !== 'ckToast').forEach(n => to.appendChild(n));
+    ck.docked = on;
+    el('ckDockBtn').querySelector('span').textContent = on ? 'Show as popup' : 'Open in side panel';
+    el('ckDockBtn').title = on ? 'Put the checks back in the popup under the Checks button' : 'Keep the checks open on the right, next to the bus details';
+    syncSide(); render();
+    if (open) ckOpen(); else ckBtn.setAttribute('aria-expanded', 'false');
+    if (open && fromRect) ckFly(to, fromRect);
+  }
+  // Mac-dock style move: the panel starts where it was, narrows and dips as it travels, then opens out
+  // in its new place (popup -> side panel, or back). Transform-only, so layout settles at once underneath.
+  function ckFly(node, a) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !node.animate) return;
+    const b = node.getBoundingClientRect(); if (!b.width || !b.height) return;
+    const dx = a.left - b.left, dy = a.top - b.top, sx = a.width / b.width, sy = a.height / b.height;
+    const mx = dx * .45, my = dy * .45 + 18;                         // halfway: a little below the straight line
+    node.classList.add('ck-flying');
+    const anim = node.animate([
+      { transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})`, opacity: 1, borderRadius: '14px' },
+      { transform: `translate(${mx}px,${my}px) scale(${(sx + 1) / 2 * .78},${(sy + 1) / 2 * .62})`, opacity: .82, offset: .45 },
+      { transform: 'none', opacity: 1, borderRadius: '16px' }
+    ], { duration: 520, easing: 'cubic-bezier(.32,.72,.24,1)' });
+    const kids = [...node.children].filter(n => n.id !== 'ckToast');
+    kids.forEach(k => k.animate([{ opacity: .35 }, { opacity: .35, offset: .45 }, { opacity: 1 }], { duration: 520, easing: 'ease-out' }));
+    anim.onfinish = anim.oncancel = () => node.classList.remove('ck-flying');
+  }
+  el('ckDockBtn').addEventListener('click', e => { e.stopPropagation(); ckSetDock(!ck.docked, true); if (kbInput) el('ckDockBtn').focus(); });
+  ckDock.addEventListener('click', e => e.stopPropagation());
+  ckBtn.addEventListener('click', e => { e.stopPropagation(); ckShown() ? ckClose() : ckOpen(); });
   el('ckClose').addEventListener('click', () => ckClose(true));
   el('ckTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ck.f = b.dataset.f; ckPaint(); } });
   ckPop.addEventListener('click', e => e.stopPropagation());
-  document.addEventListener('click', () => ckClose());
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ckPop.hidden) ckClose(true); });
+  document.addEventListener('click', () => { if (!ck.docked) ckClose(); });   // the docked panel stays until closed
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && ckShown() && (!ck.docked || ckDock.contains(document.activeElement))) ckClose(true); });
+  // ---------- Demo: live new checks ----------
+  // Turn on the switch in the Checks footer; 3 s later one new check arrives. If the panel is closed, a
+  // notification card drops in under the Checks button (auto-hides after 8 s, paused while hovered).
+  // Turning the switch off removes the demo checks again. Prototype only: nothing is checked for real.
+  const LIVE_POOL = [
+    ['problem', 'Battery too low', 'B012', '14:40', 'Battery falls to 11% (minimum 15%) after the new timetable for route 764'],
+    ['warning', 'Charge no longer fits', 'B009', '13:10', "The planned charge at 13:10 no longer fits between B009's trips"],
+    ['problem', 'Late start', 'B015', '07:55', 'Trip at 07:55 starts before the previous deadhead ends at 08:02'],
+    ['warning', 'Guessed deadhead', 'B021', '11:35', 'No road deadhead 5120 to 8119 within the limit; time is estimated', 'No road route found, so the drive time is estimated']
+  ].map(([sev, title, bus, time, msg, tip]) => ({ sev, title, bus, time, msg, tip, demo: true }));
+  let liveTimer = null, liveNext = 0, ntT = null, toastLeft = 0, toastAt = 0, toastCheck = null, agoT = null;
+  const ntEl = el('ckToast'), TOAST_MS = 8000;
+  function addLiveCheck() {
+    liveTimer = null;
+    if (ck.clear) { el('ckDemoClear').checked = false; ck.clear = false; }
+    const c = { ...LIVE_POOL[liveNext++ % LIVE_POOL.length], fresh: true, seen: false, at: Date.now() };
+    CHECKS.unshift(c);
+    ckBadge(); ckPaint();
+    const b = el('checksBadge'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+    if (ckShown()) { c.seen = true; el('ckList').scrollTop = 0; return; }   // panel already open: it shows at the top
+    toastShow(c);
+  }
+  function toastShow(c) {
+    toastCheck = c;
+    el('ckToastBody').className = 'ckt-body ' + c.sev;
+    el('ckToastBody').innerHTML = `<span class="ck-ic">${CK_IC[c.sev]}</span><span class="ck-x"><span class="ck-t"><b>${esc(c.title)}</b><em>${c.bus} · ${c.time}</em></span><span class="ck-m">${esc(c.msg)}</span></span>`;
+    el('ckToastWhen').textContent = 'just now';
+    ntEl.hidden = false; ntEl.classList.remove('in'); void ntEl.offsetWidth; ntEl.classList.add('in');
+    toastLeft = TOAST_MS; toastRun();
+    clearInterval(agoT);
+    agoT = setInterval(() => { const s = Math.round((Date.now() - c.at) / 1000); el('ckToastWhen').textContent = s < 5 ? 'just now' : `${s} s ago`; }, 1000);
+  }
+  function toastRun() {
+    toastAt = Date.now(); clearTimeout(ntT); ntT = setTimeout(toastHide, toastLeft);
+    const t = el('ckToastTimer'); t.style.transition = 'none'; t.style.transform = `scaleX(${toastLeft / TOAST_MS})`;
+    void t.offsetWidth; t.style.transition = `transform ${toastLeft}ms linear`; t.style.transform = 'scaleX(0)';
+  }
+  function toastPause() {
+    if (ntEl.hidden) return;
+    clearTimeout(ntT); toastLeft = Math.max(1500, toastLeft - (Date.now() - toastAt));
+    const t = el('ckToastTimer'); t.style.transition = 'none'; t.style.transform = `scaleX(${toastLeft / TOAST_MS})`;
+  }
+  function toastHide() { clearTimeout(ntT); clearInterval(agoT); ntEl.hidden = true; ntEl.classList.remove('in'); }
+  ntEl.addEventListener('mouseenter', toastPause);
+  ntEl.addEventListener('focusin', toastPause);
+  ntEl.addEventListener('mouseleave', () => { if (!ntEl.hidden && !ntEl.contains(document.activeElement)) toastRun(); });
+  ntEl.addEventListener('click', e => e.stopPropagation());
+  el('ckToastClose').addEventListener('click', () => { toastHide(); ckBtn.focus({ preventScroll: true }); });
+  const toastOpenList = () => { if (toastCheck) toastCheck.seen = true; ck.f = 'all'; ckOpen(); el('ckList').scrollTop = 0; };
+  el('ckToastAll').addEventListener('click', toastOpenList);
+  el('ckToastBody').addEventListener('click', toastOpenList);
+  el('ckToastGo').addEventListener('click', () => { const c = toastCheck; toastHide(); if (c) { c.seen = true; c.fresh = false; jumpToBus(c.bus, c.time); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ntEl.hidden && !ckShown()) toastHide(); });
+  el('ckLive').addEventListener('change', e => {
+    clearTimeout(liveTimer); liveTimer = null;
+    if (e.target.checked) {
+      liveTimer = setTimeout(addLiveCheck, 3000);
+      say('A new demo check arrives in 3 seconds. Close the panel to see the notification.');
+    } else {
+      toastHide();
+      for (let i = CHECKS.length - 1; i >= 0; i--) if (CHECKS[i].demo) CHECKS.splice(i, 1);
+      ckBadge(); ckPaint();
+    }
+  });
+  // mark a fresh check as seen once the panel has shown it
+  ckBtn.addEventListener('click', () => { if (ckShown()) CHECKS.forEach(c => { if (c.fresh) c.seen = true; }); });
+
   // Clicking a check jumps to that bus and time on the chart.
   el('ckList').addEventListener('click', e => {
     const it = e.target.closest('.ck-i'); if (!it) return;
     const c = CHECKS[+it.dataset.i];
     if (!buses.some(b => b.id === c.bus)) { say(`${c.bus} isn't in this view.`); return; }
-    ckClose(); jumpToBus(c.bus, c.time);
+    if (!ck.docked) ckClose();   // docked: the list stays open next to the chart
+    jumpToBus(c.bus, c.time);
   });
   // Jump to a bus at a time (HH:MM): select its row, move the playhead there and scroll both into view.
   // Used by Checks and by Alerts (alerts.js).
@@ -1735,11 +1856,11 @@
 
   // ---------- Resizable line between the Gantt and the bus details panel ----------
   (() => {
-    const sp = el('bpSplit'), DEF = 380, MIN = 360, KEY = 'rw.busPanelWidth';   // 360: measured, narrowest without wrapping
+    const sp = el('bpSplit'), col = el('sideCol'), DEF = 380, MIN = 360, KEY = 'rw.busPanelWidth';   // 360: measured, narrowest without wrapping
     const max = () => Math.max(MIN, Math.round(sp.parentElement.clientWidth * 0.6));
     const set = w => {
       w = Math.round(Math.min(max(), Math.max(MIN, w)));
-      bp.style.flexBasis = w + 'px';
+      col.style.flexBasis = w + 'px';
       sp.setAttribute('aria-valuenow', w); sp.setAttribute('aria-valuemin', MIN); sp.setAttribute('aria-valuemax', max());
       return w;
     };
@@ -1748,23 +1869,23 @@
     set(saved);
     sp.addEventListener('pointerdown', e => {
       e.preventDefault(); sp.setPointerCapture(e.pointerId);
-      const x0 = e.clientX, w0 = bp.getBoundingClientRect().width;
+      const x0 = e.clientX, w0 = col.getBoundingClientRect().width;
       sp.classList.add('drag'); document.body.classList.add('resizing');
       const move = ev => set(w0 + (x0 - ev.clientX));                 // drag left: wider panel
       const up = () => {
         sp.removeEventListener('pointermove', move); sp.removeEventListener('pointerup', up); sp.removeEventListener('pointercancel', up);
         sp.classList.remove('drag'); document.body.classList.remove('resizing');
-        save(Math.round(bp.getBoundingClientRect().width));
+        save(Math.round(col.getBoundingClientRect().width));
       };
       sp.addEventListener('pointermove', move); sp.addEventListener('pointerup', up); sp.addEventListener('pointercancel', up);
     });
     sp.addEventListener('dblclick', () => save(set(DEF)));
     sp.addEventListener('keydown', e => {
-      const step = e.shiftKey ? 48 : 16, w = bp.getBoundingClientRect().width;
+      const step = e.shiftKey ? 48 : 16, w = col.getBoundingClientRect().width;
       if (e.key === 'ArrowLeft') { e.preventDefault(); save(set(w + step)); }
       if (e.key === 'ArrowRight') { e.preventDefault(); save(set(w - step)); }
     });
-    window.addEventListener('resize', () => { if (bp.offsetWidth) set(bp.offsetWidth); });
+    window.addEventListener('resize', () => { if (col.offsetWidth) set(col.offsetWidth); });
   })();
 
   // ---------- Zoom buttons: in the toolbar when they fit, else in the footer next to "Buses out" ----------
@@ -1784,7 +1905,6 @@
 
   render();
   renderKpis();
-  openKd();
   // start scrolled so the morning peak is in view
   scroller.scrollLeft = x(180);
 })();

@@ -14,7 +14,7 @@
     { at: '23:41', kind: 'swap',   text: 'Swapped the tails of B003 and B004 from 06:05' },
     { at: '23:34', kind: 'move',   text: 'Moved R21_B_0 from B003 to B006' },
     { at: '23:34', kind: 'move',   text: 'Moved R21_B_0 from B001 to B003' },
-    { at: '23:33', kind: 'retime', text: 'Moved the time of R21_B_0 by +72 min' }
+    { at: '23:33', kind: 'retime', text: 'Retimed R21_B_0 by +72 min' }
   ];
   const IC = {
     move:   '<path d="M5 12h14M13 6l6 6-6 6"/>',

@@ -1,0 +1,42 @@
+/* Dark theme: palette + hand-tuned fixes. Loaded after dark.css (which is generated). */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --blue:#5b8ee0; --blue-50:#1b2a44; --blue-25:#18243a;
+  --orange:#ff6a2b; --orange-d:#ff8148;
+  --green:#2bcf9b; --rose:#f26a8a; --sky:#3aa9dc;
+  --ink:#e6ebf2; --ink-2:#b3bdca; --muted:#8792a3;
+  --line:#353f4d; --line-2:#2a323e; --bg:#12161c;
+  --s2:#1f262f; --s3:#262e39;
+  --surface:#1c2129; --raised:#262d38; --grid:#29313c;
+}
+html{--grid:#eef2f7}
+
+/* Tooltips and the toast used the ink colour as their fill: give them a raised dark card */
+html[data-theme="dark"] .app.collapsed [data-tip]:hover::after,
+html[data-theme="dark"] .b-ring[data-tip]:hover::after,
+html[data-theme="dark"] .toast{background:#323b48;color:#f1f4f8;box-shadow:0 0 0 1px #414b5a,0 10px 28px rgba(0,0,0,.5)}
+html[data-theme="dark"] .al-bar-plan{background:var(--ink-2)}
+
+/* Filled blue buttons (Re-plan, Okay, Close, Add breaks, map play): a deeper blue keeps white text
+   readable, and hover/press get lighter instead of darker, as dark themes usually do */
+html[data-theme="dark"] :is(.s-replan,.kd-ok,.set-go,.mw-play){background:#3a6bc0;border-color:#3a6bc0;color:#fff}
+html[data-theme="dark"] :is(.s-replan,.kd-ok,.set-go,.mw-play):hover{background:#4a7bd0;border-color:#4a7bd0;box-shadow:0 2px 8px rgba(58,107,192,.35)}
+html[data-theme="dark"] :is(.s-replan,.kd-ok,.set-go,.mw-play):active{background:#2f5ca8;border-color:#2f5ca8;box-shadow:none}
+html[data-theme="dark"] .s-replan:disabled{background:#2a3a55;color:#8792a3;box-shadow:none}
+
+/* Map tiles: dark version of the light tiles */
+html[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+html[data-theme="dark"] .leaflet-container{background:#1a1f27}
+html[data-theme="dark"] .leaflet-tooltip{background:var(--raised);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .leaflet-tooltip-top::before{border-top-color:var(--raised)}
+html[data-theme="dark"] .leaflet-bar a{background:var(--surface);color:var(--ink);border-color:var(--line)}
+
+/* Brand mark: darker blue band reads on the dark card */
+html[data-theme="dark"] .brand-mark path:nth-child(2){fill:#8fb2ec}
+
+/* Native form controls and scrollbars */
+html[data-theme="dark"] input,html[data-theme="dark"] select{color-scheme:dark}
+
+/* Live-check notification: the dark theme blue fill for its main button */
+html[data-theme="dark"] .ckt-go{background:#3a6bc0;border-color:#3a6bc0;color:#fff}
+html[data-theme="dark"] .ckt-go:hover{background:#4a7bd0;border-color:#4a7bd0}

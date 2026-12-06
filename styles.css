@@ -1318,3 +1318,82 @@ details[open]>summary .lv-chev{transform:rotate(90deg)}
 .g-add:hover{background:none;border:0;color:var(--blue)}
 .g-add:active{transform:none;color:#264f90}
 .g-add[aria-disabled="true"]{background:none;border:0;opacity:.5}
+
+/* ---------- Theme submenu (☰ menu → Theme → Light / Dark) ---------- */
+.mi-sub{position:relative}
+.mi .mi-chev{width:14px;height:14px;color:var(--muted);margin-left:2px}
+.sub-menu{top:-6px;left:auto;right:calc(100% + 6px);width:190px}
+.mi-sub::before{content:"";position:absolute;top:0;right:100%;width:10px;height:100%}  /* hover bridge to the submenu */
+.mi-sub.open > .sub-menu{display:flex}
+.mi-sub.open > .mi{background:#F1F5FB}
+.sub-menu .mi[aria-checked="true"]{background:var(--blue-50);color:var(--blue);font-weight:600}
+.sub-menu .mi[aria-checked="true"] svg{color:var(--blue)}
+.sub-menu .mi[aria-checked="true"] .check{visibility:visible}
+
+/* ---------- Demo: live new checks (notification under the Checks button) ---------- */
+.ck-toast{position:absolute;top:calc(100% + 10px);right:0;width:360px;z-index:160;background:#fff;border:1px solid var(--line-2);border-radius:14px;box-shadow:0 16px 40px rgba(31,42,68,.2);overflow:hidden}
+.ck-toast[hidden]{display:none}
+.ck-toast.in{animation:cktIn .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes cktIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ck-toast.in{animation:none}}
+.ckt-head{display:flex;align-items:center;gap:8px;padding:10px 10px 0 14px}
+.ckt-live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#be123c}
+.ckt-live i{width:7px;height:7px;border-radius:50%;background:#e11d48;box-shadow:0 0 0 3px #ffe4ea}
+.ckt-when{flex:1;font-size:11.5px;color:var(--muted)}
+.ckt-x{margin-left:auto}
+.ckt-body{display:flex;gap:10px;width:100%;text-align:left;margin:4px 0 0;padding:8px 14px 10px;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}
+.ckt-body:hover{background:var(--s2)}
+.ckt-body .ck-x{flex:1}
+.ckt-body.problem .ck-ic{background:#fde8ec;color:#e11d48}
+.ckt-body.warning .ck-ic{background:#fef3c7;color:#b45309}
+.ckt-foot{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px 12px;border-top:1px solid var(--line-2);background:var(--s2)}
+.ckt-btn{height:28px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.ckt-btn:hover{background:#F3F6FB;border-color:#CBD5E3}
+.ckt-go{background:var(--blue);border-color:var(--blue);color:#fff}
+.ckt-go:hover{background:#264f90;border-color:#264f90}
+.ckt-btn:focus{outline:none}
+.ckt-btn:focus-visible,.ckt-body:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ckt-timer{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#e11d48;opacity:.55;transform-origin:left}
+/* the new check inside the Checks list */
+.ck-new{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:999px;background:#e11d48;color:#fff;font-size:10px;font-weight:700;letter-spacing:.02em;vertical-align:1px}
+.ck-i.fresh{background:#fff5f7}
+.ck-i.warning.fresh{background:#fff7e6}
+.ck-i.warning.fresh .ck-new{background:#d97706}
+/* badge hops once when a check arrives */
+#checksBadge.bump{animation:ckBump .5s cubic-bezier(.3,1.6,.5,1),ckGlow 1.8s ease-out .5s infinite}
+@keyframes ckBump{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+#checksBadge.bump:not(.glow){animation:ckBump .5s cubic-bezier(.3,1.6,.5,1)}
+@media (prefers-reduced-motion:reduce){#checksBadge.bump{animation:none}}
+
+/* ---------- Right column: bus details and/or docked Checks ---------- */
+.side-col{flex:0 0 380px;min-width:360px;min-height:0;display:flex;flex-direction:column;gap:12px}
+.side-col[hidden],.content.other .side-col{display:none}
+.side-col>.bp{flex:1 1 0;min-width:0;margin:0}
+.side-col.both>.ck-dock{flex:1 1 0}
+.side-col.both>#busPanel{flex:1 1 0}
+body.resizing .side-col{pointer-events:none}
+.ck-dock .ck-head{padding:14px 14px 10px}
+.ck-dock .ck-list{flex:1;min-height:0;max-height:none;overflow-y:auto}
+.ck-head-act{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.ck-dock-link{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 6px;border:0;border-radius:7px;background:none;color:var(--blue);font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ck-dock-link svg{width:14px;height:14px}
+.ck-dock-link:hover span{text-decoration:underline;text-underline-offset:3px}
+.ck-dock-link:focus{outline:none}
+.ck-dock-link:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+
+/* Checks: the Problems / Warnings chips carry the colour (the count line above them is gone) */
+#ckSum:empty{display:none}
+#ckTabs button[data-f="problem"]{background:#fde8ec;border-color:transparent;color:#be123c}
+#ckTabs button[data-f="problem"] span{color:#be123c}
+#ckTabs button[data-f="problem"]:hover{background:#fbd3dc}
+#ckTabs button[data-f="problem"][aria-selected="true"]{background:#fde8ec;border-color:#e11d48;color:#be123c}
+#ckTabs button[data-f="problem"][aria-selected="true"] span{color:#be123c}
+#ckTabs button[data-f="warning"]{background:#fef3c7;border-color:transparent;color:#b45309}
+#ckTabs button[data-f="warning"] span{color:#b45309}
+#ckTabs button[data-f="warning"]:hover{background:#fde9a8}
+#ckTabs button[data-f="warning"][aria-selected="true"]{background:#fef3c7;border-color:#d97706;color:#b45309}
+#ckTabs button[data-f="warning"][aria-selected="true"] span{color:#b45309}
+
+/* Checks flying between the popup and the side panel */
+.ck-flying{transform-origin:top left;will-change:transform,opacity;box-shadow:0 24px 60px rgba(15,27,43,.28);pointer-events:none}
+.ck-dock.ck-flying{position:relative;z-index:300}

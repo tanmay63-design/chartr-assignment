@@ -103,7 +103,7 @@ document.querySelectorAll('.dd').forEach(dd => {
   });
   dd.querySelector('.menu').addEventListener('click', e => e.stopPropagation());
 });
-document.querySelectorAll('.more-menu .mi:not(:disabled):not(.set-mi):not(#discardBtn)').forEach(b => b.addEventListener('click', closeAll));
+document.querySelectorAll('.more-menu .mi:not(:disabled):not(.set-mi):not(#discardBtn):not(#themeBtn)').forEach(b => b.addEventListener('click', closeAll));
 document.addEventListener('click', closeAll);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
 
