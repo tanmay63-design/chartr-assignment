@@ -1414,7 +1414,7 @@ body.resizing .side-col{pointer-events:none}
 .rt-chip i{width:9px;height:9px;border-radius:50%;background:var(--rc);flex:0 0 9px}
 
 /* ---------- Plan Overview: numbers on the left, route switches on the right ---------- */
-.kd-split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:stretch}
+.kd-split{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,24%,480px);gap:12px;align-items:stretch}
 .kd-sw{contain:size;display:flex;flex-direction:column;min-height:0;border-radius:12px;background:var(--s2);padding:12px 6px 6px 14px}
 .kd-sw-head{padding-right:8px;margin-bottom:8px}
 .kd-sw-t{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
