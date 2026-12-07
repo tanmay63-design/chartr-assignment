@@ -38,6 +38,13 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 .status{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid var(--line-2);border-radius:999px;font-size:13px;font-weight:600;margin-bottom:4px;position:relative}
 .dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 3px #DCFCE7}
 .collapse-btn{color:var(--muted);font-size:13px}
+.routix{display:flex;align-items:center;gap:10px;height:48px;padding:0 4px;margin:2px 0 4px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;position:relative;border-radius:999px}
+.routix-ring{width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:#fff;border:1px solid var(--line-2);box-shadow:0 2px 8px rgba(46,93,168,.14);display:flex;align-items:center;justify-content:center;transition:box-shadow .15s,transform .15s,border-color .15s}
+.routix-ring svg{width:22px;height:22px;stroke:none}
+.routix:hover .routix-ring{border-color:#b9cdee;box-shadow:0 4px 14px rgba(46,93,168,.26);transform:translateY(-1px)}
+.routix:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.routix[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;font-size:12px;font-weight:500;padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:50;pointer-events:none}
+.app.collapsed .routix{justify-content:center}
 .collapse-btn .ic-open{display:none}
 
 /* collapsed */
