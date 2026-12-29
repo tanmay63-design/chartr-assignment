@@ -1662,3 +1662,46 @@ body.mv-drag,body.mv-drag *{cursor:ew-resize !important;user-select:none}
 
 .s-replan[hidden]{display:none}   /* Plan mode: Re-plan only shows in Live */
 .g-foot .s-pill[hidden]{display:none}   /* Plan mode hides the realtime badge and Positions */
+
+/* ---------- Chart guide / legend modal ---------- */
+.g-guide svg{color:var(--blue)}
+.lg-modal{width:min(640px,100%)}
+.lg-hgroup{display:flex;gap:12px;align-items:flex-start}
+.lg-hic{flex:0 0 36px;width:36px;height:36px;border-radius:10px;background:var(--blue-50);color:var(--blue);display:grid;place-items:center}
+.lg-hic svg{width:18px;height:18px}
+.lg-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:20px;margin:2px -10px -4px 0;padding:0 10px 2px 0;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}
+.lg-body::-webkit-scrollbar{width:8px}
+.lg-body::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px}
+.lg-body::-webkit-scrollbar-track{background:transparent}
+.lg-sec{display:flex;flex-direction:column}
+.lg-sec-t{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.lg-row{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center;padding:11px 0;border-top:1px solid var(--line-2)}
+.lg-sec-t + .lg-row{border-top:0}
+.lg-vis{display:flex;align-items:center;justify-content:flex-start;min-height:30px}
+.lg-t{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:2px}
+.lg-d{font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+.lg-d b{font-weight:700;color:var(--ink)}
+
+/* legend samples — mirror the real chart elements */
+.lg-s-lab{display:flex;flex-direction:column;gap:1px;padding:6px 10px;border:1px solid var(--line-2);border-radius:9px;background:var(--s2)}
+.lg-s-lab b{font-family:var(--display);font-size:13px;line-height:1.1}
+.lg-s-lab small{font-size:10px;color:var(--muted)}
+.lg-s-ruler{display:flex;gap:10px;font-family:var(--mono);font-size:10px;color:var(--muted);border-top:2px solid var(--line);padding-top:4px}
+.lg-s-ring{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--blue) calc(var(--p,45)*1%),var(--s3) 0)}
+.lg-s-ring b{width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:10px;font-weight:700;color:var(--ink)}
+.lg-s-unas{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:9px;background:#fffafa;border:1px solid #ffe0e6;font-size:11px;font-weight:700;color:#9f1239}
+.lg-s-upill{min-width:18px;height:17px;padding:0 5px;border-radius:999px;background:#ffe4ea;color:#be123c;font-size:10px;line-height:17px;text-align:center}
+.lg-s-bar{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:6px;color:#fff;font-size:10px;font-weight:700;box-shadow:0 1px 2px rgba(15,27,43,.12)}
+.lg-s-routes{display:flex;flex-wrap:wrap;gap:4px}
+.lg-s-chip{height:18px;padding:0 6px;border-radius:5px;color:#fff;font-size:9.5px;font-weight:700;line-height:18px}
+.lg-s-line{width:130px;display:flex;align-items:center}
+.lg-s-dh{height:4px;flex:1;border-radius:3px;background:repeating-linear-gradient(90deg,#94a3b8 0 4px,transparent 4px 7px)}
+.lg-s-pull{height:4px;flex:1;border-radius:3px;background:#cbd5e1}
+.lg-s-lay{height:2px;flex:1;background:#cbd5e1}
+.lg-s-brk{display:inline-flex;align-items:center;height:18px;padding:0 8px;border:1px solid #f59e0b;background:#ffedc7;border-radius:4px;font-size:9.5px;font-weight:700;color:#92400e}
+.lg-s-chg{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 8px;border:1px dashed var(--green);background:#e3f6ea;border-radius:6px;font-size:9.5px;font-weight:700;color:var(--green)}
+.lg-s-chg svg{width:11px;height:11px;stroke-width:2.4;fill:none;stroke:currentColor}
+.lg-s-bat{width:130px;height:34px}
+.lg-s-bat svg{width:100%;height:100%;display:block}
+.lg-s-grad{width:130px;height:14px;border-radius:7px;background:linear-gradient(90deg,#bcd2f0,#2e5da8,#ff6422)}
+@media (max-width:560px){.lg-row{grid-template-columns:1fr;gap:8px}.lg-vis{justify-content:flex-start}}

@@ -275,6 +275,9 @@
         <div class="g-swapbar" id="swapBar" role="status" aria-live="polite"></div>
         <div class="g-scroll" id="gScroll"><div class="g-inner" id="gInner"></div></div>
         <div class="g-foot">
+          <button type="button" class="s-pill s-btn g-guide" id="guideBtn" aria-haspopup="dialog" title="New here? A guide to reading the chart">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Guide
+          </button>
           <span class="s-pill s-ok" id="rtBadge" title="Simulated vehicle feed is up">
             <svg viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M19.1 4.9C23 8.8 23 15.1 19.1 19"/><circle cx="12" cy="12" r="2"/></svg>Realtime: simulated
           </span>
@@ -469,6 +472,93 @@
       <div id="batBody" class="bm"></div>
     </div>
   </div>
+
+  <!-- ============ CHART GUIDE / LEGEND MODAL ============ -->
+  <div class="modal-bg" id="legendModal" hidden>
+    <div class="modal modal-scroll lg-modal" role="dialog" aria-modal="true" aria-labelledby="lgTitle">
+      <div class="modal-head">
+        <div class="lg-hgroup">
+          <span class="lg-hic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>
+          <div>
+            <h2 id="lgTitle">Reading the chart</h2>
+            <div class="modal-sub">Each row is one bus's whole day, read left to right from early morning to night. Here's what every part means.</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-icon modal-x" id="lgClose" aria-label="Close guide"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="lg-body">
+
+        <section class="lg-sec">
+          <div class="lg-sec-t">The layout</div>
+          <div class="lg-row">
+            <div class="lg-vis"><span class="lg-s-lab"><b>B010</b><small>E-bus · 6 trips</small></span></div>
+            <div class="lg-txt"><div class="lg-t">A row is one bus</div><div class="lg-d">Everything in a row — every trip, gap and charge — belongs to that one bus. The label on the left is its number, type, hours and how many trips it runs.</div></div>
+          </div>
+          <div class="lg-row">
+            <div class="lg-vis"><span class="lg-s-ruler"><i>04:00</i><i>08:00</i><i>11:00</i></span></div>
+            <div class="lg-txt"><div class="lg-t">Time runs across the top</div><div class="lg-d">The scale along the top is the time of day. Where something sits, left to right, tells you when it happens.</div></div>
+          </div>
+          <div class="lg-row">
+            <div class="lg-vis"><span class="lg-s-ring" style="--p:45"><b>45%</b></span></div>
+            <div class="lg-txt"><div class="lg-t">The ring shows how busy the bus is</div><div class="lg-d">The small ring by each bus is how much of its day actually carries passengers. A low number means the bus spends a lot of time empty or waiting.</div></div>
+          </div>
+          <div class="lg-row">
+            <div class="lg-vis"><span class="lg-s-unas">Unassigned <i class="lg-s-upill">31</i></span></div>
+            <div class="lg-txt"><div class="lg-t">The pink strip is unassigned trips</div><div class="lg-d">The pink row at the very top holds trips no bus is running yet — work still to be covered. Drag one onto a bus to give it a vehicle.</div></div>
+          </div>
+        </section>
+
+        <section class="lg-sec">
+          <div class="lg-sec-t">What a bus is doing</div>
+          <div class="lg-row">
+            <div class="lg-vis"><span class="lg-s-bar" style="background:#2e5da8">764 →</span></div>
+            <div class="lg-txt"><div class="lg-t">Solid bar: carrying passengers</div><div class="lg-d">A solid coloured bar is the bus running a trip with passengers on board. The arrow is the direction — → outbound, ← return.</div></div>
+          </div>
+          <div class="lg-row">
+            <div class="lg-vis"><span class="lg-s-routes"><span class="lg-s-chip" style="background:#2e5da8">764</span><span class="lg-s-chip" style="background:#f5a524">OMS(+)</span><span class="lg-s-chip" style="background:#12b981">OMS(-)</span><span class="lg-s-chip" style="background:#0f9d6b">794</span></span></div>
+            <div class="lg-txt"><div class="lg-t">Colour tells you the route</div><div class="lg-d">Each route has its own colour, so you can see at a glance which route a bus is on — and when it switches to another.</div></div>
+          </div>
+          <div class="lg-row">
+            <div class="lg-vis"><span class="lg-s-line"><i class="lg-s-dh"></i></span></div>
+            <div class="lg-txt"><div class="lg-t">Dashed grey: driving empty</div><div class="lg-d">A thin dashed line is the bus moving with no passengers, repositioning between trips. Operators call this "deadhead".</div></div>
+          </div>
+          <div class="lg-row">
+            <div class="lg-vis"><span class="lg-s-line"><i class="lg-s-pull"></i></span></div>
+            <div class="lg-txt"><div class="lg-t">Solid grey: depot run</div><div class="lg-d">A solid grey line at the start and end of the day is the bus leaving the depot in the morning and heading back at night.</div></div>
+          </div>
+          <div class="lg-row">
+            <div class="lg-vis"><span class="lg-s-line"><i class="lg-s-lay"></i></span></div>
+            <div class="lg-txt"><div class="lg-t">Faint thin line: waiting</div><div class="lg-d">A faint line means the bus is parked at a terminal between trips — a short rest known as a "layover".</div></div>
+          </div>
+          <div class="lg-row">
+            <div class="lg-vis"><span class="lg-s-brk">Break</span></div>
+            <div class="lg-txt"><div class="lg-t">Amber block: a break</div><div class="lg-d">A planned lunch, tea or rest break for the crew.</div></div>
+          </div>
+          <div class="lg-row">
+            <div class="lg-vis"><span class="lg-s-chg"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>#2</span></div>
+            <div class="lg-txt"><div class="lg-t">Green marker: charging</div><div class="lg-d">The bus is plugged in at the depot. The number is which charger it used. (These are electric buses.)</div></div>
+          </div>
+        </section>
+
+        <section class="lg-sec">
+          <div class="lg-sec-t">The battery line</div>
+          <div class="lg-row">
+            <div class="lg-vis"><span class="lg-s-bat"><svg viewBox="0 0 130 34" preserveAspectRatio="none"><line x1="0" y1="27" x2="130" y2="27" stroke="#ee4f73" stroke-width="1.5" stroke-dasharray="3 3"/><polyline points="0,7 28,13 50,21 63,9 90,16 112,25 130,11" fill="none" stroke="#12b981" stroke-width="2"/></svg></span></div>
+            <div class="lg-txt"><div class="lg-t">Green line: battery through the day</div><div class="lg-d">The green line under each bus is its battery level over time. The red dotted line is the lowest level allowed — if the green dips to it, that bus has to charge.</div></div>
+          </div>
+        </section>
+
+        <section class="lg-sec">
+          <div class="lg-sec-t">Colouring the bars</div>
+          <div class="lg-row">
+            <div class="lg-vis"><span class="lg-s-grad"></span></div>
+            <div class="lg-txt"><div class="lg-t">Route · Load · Trip id · Traffic</div><div class="lg-d">The buttons above the chart change what the bar colours mean. <b>Route</b> (the default) colours by route. <b>Load</b> colours by how full each trip is — pale when nearly empty, orange when packed. <b>Trip id</b> and <b>Traffic</b> colour by individual trip and by on-time running.</div></div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
 </div>
 <script src="app.js"></script>
 <script src="edits.js"></script>
@@ -477,5 +567,20 @@
 <script src="strip.js"></script>
 <script src="settings.js"></script>
 <script src="theme.js"></script>
+<script>
+// Chart guide / legend modal: open from the Guide button in the bottom bar (both Plan and Live mode)
+(function () {
+  var modal = document.getElementById('legendModal');
+  var openBtn = document.getElementById('guideBtn');
+  var closeBtn = document.getElementById('lgClose');
+  if (!modal || !openBtn || !closeBtn) return;
+  var open = function () { modal.hidden = false; closeBtn.focus(); };
+  var close = function () { modal.hidden = true; openBtn.focus(); };
+  openBtn.addEventListener('click', open);
+  closeBtn.addEventListener('click', close);
+  modal.addEventListener('click', function (e) { if (e.target.id === 'legendModal') close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) close(); });
+})();
+</script>
 </body>
 </html>
