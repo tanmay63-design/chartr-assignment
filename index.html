@@ -162,7 +162,7 @@
     <div class="spacer"></div>
     <div class="status" data-tip="Connected"><span class="dot"></span><span class="label">Connected</span></div>
     <button type="button" class="routix" aria-label="Talk To Routix" data-tip="Talk To Routix">
-      <span class="routix-ring"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 6h18l-4 4H8z" fill="#2e5da8"/><path d="M6 12h12l-3 3H9z" fill="#1f3f7a"/><path d="M4 17h18l-4 4H8z" fill="#2e5da8"/></svg></span>
+      <span class="routix-ring"><span class="bb bb--idle" role="img" aria-label="Routix"><span class="bb-aura" aria-hidden="true"><span class="bb-orbit"><span class="bb-blob bb-b1"></span></span><span class="bb-orbit bb-o2"><span class="bb-blob bb-b2"></span></span><span class="bb-orbit"><span class="bb-blob bb-b3"></span></span><span class="bb-orbit bb-o2"><span class="bb-blob bb-b4"></span></span></span><svg class="bb-svg" viewBox="-30 -30 170 160" aria-hidden="true"><defs><linearGradient id="bbr2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4F7BDB"/><stop offset="1" stop-color="#2B4C98"/></linearGradient></defs><g class="bb-whole"><g class="bb-pc bb-d1"><polygon points="0,0 110,0 110,17 0,17" fill="url(#bbr2)" stroke="url(#bbr2)" stroke-width="2" stroke-linejoin="round"/></g><g class="bb-pc bb-d2"><polygon points="2.9,21 22.9,21 79.8,100 60,100" fill="url(#bbr2)" stroke="url(#bbr2)" stroke-width="2" stroke-linejoin="round"/></g><g class="bb-pc bb-d3"><polygon points="43.4,44 110,44 110,57 52.8,57" fill="url(#bbr2)" stroke="url(#bbr2)" stroke-width="2" stroke-linejoin="round"/></g><g class="bb-pc bb-d4"><polygon points="70.8,82 108,82 108,100 83.8,100" fill="url(#bbr2)" stroke="url(#bbr2)" stroke-width="2" stroke-linejoin="round"/></g><g class="bb-pc bb-d1"><g class="bb-eyes"><rect class="bb-eye" x="57" y="22" width="11" height="17" rx="5.5" fill="#14204A"/><rect class="bb-eye" x="81" y="22" width="11" height="17" rx="5.5" fill="#14204A"/><circle cx="64.5" cy="26" r="1.9" fill="#fff"/><circle cx="88.5" cy="26" r="1.9" fill="#fff"/></g></g></g><g transform="translate(124 -14)"><path class="bb-star" d="M0 -8 C1.04 -1.04 1.04 -1.04 8 0 C1.04 1.04 1.04 1.04 0 8 C-1.04 1.04 -1.04 1.04 -8 0 C-1.04 -1.04 -1.04 -1.04 0 -8Z" fill="#FF8A3D" style="animation-delay:0s"/></g><g transform="translate(-16 40)"><path class="bb-star" d="M0 -6 C0.78 -0.78 0.78 -0.78 6 0 C0.78 0.78 0.78 0.78 0 6 C-0.78 0.78 -0.78 0.78 -6 0 C-0.78 -0.78 -0.78 -0.78 0 -6Z" fill="#FFB25E" style="animation-delay:-0.8s"/></g><g transform="translate(130 70)"><path class="bb-star" d="M0 -5 C0.65 -0.65 0.65 -0.65 5 0 C0.65 0.65 0.65 0.65 0 5 C-0.65 0.65 -0.65 0.65 -5 0 C-0.65 -0.65 -0.65 -0.65 0 -5Z" fill="#FF8A3D" style="animation-delay:-1.6s"/></g><g transform="translate(18 -20)"><path class="bb-star" d="M0 -4 C0.52 -0.52 0.52 -0.52 4 0 C0.52 0.52 0.52 0.52 0 4 C-0.52 0.52 -0.52 0.52 -4 0 C-0.52 -0.52 -0.52 -0.52 0 -4Z" fill="#5C86E6" style="animation-delay:-1.1s"/></g></svg></span></span>
       <span class="label">Talk To Routix</span>
     </button>
     <button type="button" class="nav-item collapse-btn" id="collapseBtn" aria-label="Expand sidebar" data-tip="Expand sidebar">
@@ -267,9 +267,10 @@
           <button type="button" class="g-btn" id="swapBtn" aria-pressed="false" title="Cut two buses at a time and swap everything after the cut">
             <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>Swap tails
           </button>
-          <div class="g-zoom" id="gZoom" role="group" aria-label="Zoom">
-            <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
-            <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+          <div class="g-zoom" id="gZoom" role="group" aria-label="Zoom" title="Zoom the timeline — or hold Ctrl and scroll">
+            <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out · or Ctrl + scroll"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <button type="button" id="zoomPct" class="g-zoom-pct" title="Reset zoom to 100%" aria-label="Zoom level — click to reset to 100%">100%</button>
+            <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in · or Ctrl + scroll"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
           </div>
         </div>
         <div class="g-swapbar" id="swapBar" role="status" aria-live="polite"></div>
@@ -559,6 +560,37 @@
       </div>
     </div>
   </div>
+
+  <!-- ============ ROUTIX AGENTIC CHAT (docked right · matches live shell) ============ -->
+  <aside class="rx" id="rxPanel" data-agent-ui="true" role="dialog" aria-label="Routix" hidden>
+    <div class="rx-resize" id="rxResize" role="separator" aria-orientation="vertical" aria-label="Resize the chat column" title="Drag to resize the chat"><i class="rx-rz-bar"></i><i class="rx-rz-grip"></i></div>
+    <div class="rx-card">
+      <div class="rx-head">
+        <span class="rx-ava" id="rxAva" aria-hidden="true"></span>
+        <div class="rx-hgroup">
+          <span class="rx-name">Routix</span>
+          <span class="rx-sub">Fleet Studio co-pilot</span>
+        </div>
+        <div class="rx-brain" role="radiogroup" aria-label="Brain">
+          <button type="button" role="radio" aria-checked="false" data-mode="fast" title="Quick model only. Best for views, lookups and single edits.">Fast</button>
+          <button type="button" role="radio" aria-checked="true" data-mode="auto" title="Routes each request: quick model first, planner when needed.">Auto</button>
+          <button type="button" role="radio" aria-checked="false" data-mode="deep" title="Planner model for everything, thinking harder.">Deep</button>
+        </div>
+        <button type="button" class="rx-ico" id="rxMic" title="Talk instead of typing" aria-label="Voice" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg></button>
+        <button type="button" class="rx-ico" id="rxCost" title="Show tokens and cost per reply" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></button>
+        <button type="button" class="rx-ico" id="rxPop" title="Pop the chat out to float over the studio" aria-label="Pop out the panel"><svg viewBox="0 0 24 24"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4"/><rect width="10" height="7" x="12" y="13" rx="2"/></svg></button>
+        <button type="button" class="rx-ico" id="rxClose" title="Close" aria-label="Close Routix"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="rx-body" id="rxBody"></div>
+      <div class="rx-foot">
+        <div class="rx-inwrap">
+          <textarea class="rx-ta" id="rxInput" rows="1" placeholder="Message Routix…"></textarea>
+          <button type="button" class="rx-send" id="rxSend" title="Send" aria-label="Send" disabled><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+        </div>
+        <div class="rx-hint">Routix can read your plan and make edits · reconstructed demo</div>
+      </div>
+    </div>
+  </aside>
 </div>
 <script src="app.js"></script>
 <script src="edits.js"></script>
@@ -580,6 +612,151 @@
   closeBtn.addEventListener('click', close);
   modal.addEventListener('click', function (e) { if (e.target.id === 'legendModal') close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) close(); });
+})();
+</script>
+<script>
+// Routix agentic chat — opens from the sidebar Routix button (prototype: scripted, grounded replies)
+(function () {
+  var panel = document.getElementById('rxPanel');
+  var openBtn = document.querySelector('.routix');
+  if (!panel || !openBtn) return;
+  var body = document.getElementById('rxBody');
+  var input = document.getElementById('rxInput');
+  var sendBtn = document.getElementById('rxSend');
+  var closeBtn = document.getElementById('rxClose');
+  var micBtn = document.getElementById('rxMic');
+  var costBtn = document.getElementById('rxCost');
+  var popBtn = document.getElementById('rxPop');
+  var resize = document.getElementById('rxResize');
+  var ava = document.getElementById('rxAva');
+
+  var BOTAV = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 6h18l-4 4H8z" fill="#2e5da8"/><path d="M6 12h12l-3 3H9z" fill="#1f3f7a"/><path d="M4 17h18l-4 4H8z" fill="#2e5da8"/></svg>';
+  var SPIN = '<svg class="rx-spin" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.5"/></svg>';
+  var CHECK = '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
+
+  function esc(s) { return s.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+  function scroll() { body.scrollTop = body.scrollHeight; }
+
+  // clone the animated mascot into the header once
+  var m = document.querySelector('.routix .bb');
+  if (m && ava && !ava.childElementCount) ava.appendChild(m.cloneNode(true));
+
+  function chip(t) { return '<button type="button" class="rx-chip">' + esc(t) + '</button>'; }
+  function welcome() {
+    body.innerHTML =
+      '<div class="rx-msg rx-bot"><span class="rx-bavatar">' + BOTAV + '</span>' +
+      '<div class="rx-bubble">Hi, I’m Routix — your fleet copilot. I can read this plan, explain any number, find problem buses, and make edits like adding breaks or retiming trips.<br><br>What would you like to do?</div></div>' +
+      '<div class="rx-chip-row">' +
+        chip('Why are 31 trips unassigned?') +
+        chip('Which buses run emptiest?') +
+        chip('How many buses do we actually need?') +
+        chip('Add a 20-min break to B012') +
+      '</div>';
+    scroll();
+  }
+  function addUser(text) {
+    var d = document.createElement('div'); d.className = 'rx-msg rx-user';
+    d.innerHTML = '<div class="rx-bubble">' + esc(text) + '</div>';
+    body.appendChild(d); scroll();
+  }
+  function addBot(html) {
+    var d = document.createElement('div'); d.className = 'rx-msg rx-bot';
+    d.innerHTML = '<span class="rx-bavatar">' + BOTAV + '</span><div class="rx-bubble">' + html + '</div>';
+    body.appendChild(d); scroll();
+  }
+  function addAction(text) {
+    var d = document.createElement('div'); d.className = 'rx-act';
+    d.innerHTML = SPIN + '<span>' + esc(text) + '</span>';
+    body.appendChild(d); scroll(); return d;
+  }
+  function typing() {
+    var d = document.createElement('div'); d.className = 'rx-msg rx-bot';
+    d.innerHTML = '<span class="rx-bavatar">' + BOTAV + '</span><div class="rx-typing"><i></i><i></i><i></i></div>';
+    body.appendChild(d); scroll(); return d;
+  }
+  function replyFor(t) {
+    var q = t.toLowerCase();
+    if (/unassign|can.?t run|left out|\b31\b/.test(q))
+      return { act: ['Reading the working copy…', 'Read 40 buses · 31 unassigned'],
+        text: 'Right now <b>31 trips can’t run</b>. The plan peaks at <b>52 buses</b> needed, but the fleet is <b>40</b> — so the 31 lowest-ridership trips were left out (about <b>686 passengers</b>). Want me to open the unassigned list, or try re-optimising with more buses?' };
+    if (/empt|deadhead|utilis|low.?load/.test(q))
+      return { act: ['Scanning utilisation…', 'Found 4 low-use buses'],
+        text: 'The emptiest buses are the ones with a low utilisation ring — <b>B006, B010, B014, B026</b> each run under <b>50%</b> in service, with a lot of empty (deadhead) driving. Want their empty kilometres listed?' };
+    if (/how many|need|enough|fleet size|more bus/.test(q))
+      return { act: ['Checking the peak…', 'Peak need computed'],
+        text: 'To run <b>every</b> trip you’d need at least <b>52 buses</b> at the busiest point. You have <b>40</b> now, so adding about <b>12</b> would cover the 31 unassigned trips.' };
+    if (/break/.test(q))
+      return { act: ['Opening B012’s day…', 'Ready to edit B012'],
+        text: 'I can add a <b>20-minute break</b> to <b>B012</b> in a window you choose. Tell me the time (e.g. <b>12:00–14:00</b>) and I’ll insert it and re-check the plan.' };
+    return { act: ['Reading the plan…', 'Plan loaded'],
+      text: 'I can read the plan, explain any number, find problem buses, or make edits like adding breaks and retiming trips. Try a suggestion above, or tell me what you’re looking at.' };
+  }
+
+  var busy = false;
+  function setSend() { sendBtn.disabled = busy || !input.value.trim(); }
+  function grow() { input.style.height = 'auto'; input.style.height = Math.min(96, input.scrollHeight) + 'px'; }
+  function submit(text) {
+    text = (text || '').trim();
+    if (!text || busy) return;
+    busy = true;
+    var chips = body.querySelector('.rx-chip-row'); if (chips) chips.remove();
+    addUser(text); input.value = ''; grow(); setSend();
+    var r = replyFor(text);
+    var act = addAction(r.act[0]);
+    setTimeout(function () { act.classList.add('done'); act.innerHTML = CHECK + '<span>' + esc(r.act[1]) + '</span>'; scroll(); }, 480);
+    setTimeout(function () {
+      var tp = typing();
+      setTimeout(function () { tp.remove(); addBot(r.text); busy = false; setSend(); }, 760);
+    }, 780);
+  }
+
+  // Routix docks inline in the work area (like the bus-detail panel), reflowing the Gantt.
+  var work = document.querySelector('.work');
+  function open() {
+    if (work && !panel.classList.contains('rx-float') && panel.parentElement !== work) work.appendChild(panel);
+    panel.hidden = false;
+    openBtn.setAttribute('aria-pressed', 'true');
+    if (!body.childElementCount) welcome();
+    setTimeout(function () { input.focus(); }, 40);
+  }
+  function close() { panel.hidden = true; openBtn.setAttribute('aria-pressed', 'false'); }
+
+  openBtn.addEventListener('click', function () { panel.hidden ? open() : close(); });
+  closeBtn.addEventListener('click', close);
+  micBtn.addEventListener('click', function () { micBtn.setAttribute('aria-pressed', String(micBtn.getAttribute('aria-pressed') !== 'true')); input.focus(); });
+  costBtn.addEventListener('click', function () { costBtn.setAttribute('aria-pressed', String(costBtn.getAttribute('aria-pressed') !== 'true')); });
+  popBtn.addEventListener('click', function () {
+    var floating = panel.classList.toggle('rx-float');
+    if (floating) document.body.appendChild(panel);
+    else if (work) work.appendChild(panel);
+    popBtn.setAttribute('aria-pressed', String(floating));
+  });
+  sendBtn.addEventListener('click', function () { submit(input.value); });
+  input.addEventListener('input', function () { grow(); setSend(); });
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(input.value); } });
+  body.addEventListener('click', function (e) { var c = e.target.closest('.rx-chip'); if (c) submit(c.textContent); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) close(); });
+
+  // brain mode segmented control (Fast / Auto / Deep)
+  var brain = panel.querySelector('.rx-brain');
+  if (brain) brain.addEventListener('click', function (e) {
+    var b = e.target.closest('button[role="radio"]'); if (!b) return;
+    [].forEach.call(brain.children, function (x) { x.setAttribute('aria-checked', String(x === b)); });
+  });
+
+  // drag the handle to resize the docked column (like the bus-detail splitter)
+  if (resize) resize.addEventListener('pointerdown', function (e) {
+    if (panel.classList.contains('rx-float')) return;
+    e.preventDefault(); resize.setPointerCapture(e.pointerId);
+    var rightEdge = panel.getBoundingClientRect().right;
+    function move(ev) {
+      var w = Math.max(320, Math.min(560, rightEdge - ev.clientX - 16));
+      panel.style.setProperty('--rx-w', w + 'px');
+    }
+    function up() { resize.releasePointerCapture(e.pointerId); resize.removeEventListener('pointermove', move); resize.removeEventListener('pointerup', up); }
+    resize.addEventListener('pointermove', move);
+    resize.addEventListener('pointerup', up);
+  });
 })();
 </script>
 </body>

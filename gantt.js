@@ -470,6 +470,7 @@
       ${st.q.trim() ? '' : addRowHTML()}
       <div class="playhead" id="playhead" style="left:${LAB + x(st.playhead)}px"><b>${hm(st.playhead)}</b></div>`;
     el('gCount').textContent = `${list.length} buses`;
+    el('zoomPct').textContent = Math.round(st.ppm / 2 * 100) + '%';   // normal zoom (ppm 2) = 100%
     bindInner();
     if (typeof paintBus === 'function') paintBus();
     if (typeof paintFloats === 'function') paintFloats();
@@ -2474,6 +2475,18 @@
   el('gQuery').addEventListener('input', e => { st.q = e.target.value; render(); });
   el('zoomIn').addEventListener('click', () => { st.ppm = Math.min(6, st.ppm * 1.25); render(); });
   el('zoomOut').addEventListener('click', () => { st.ppm = Math.max(.4, st.ppm / 1.25); render(); });
+  el('zoomPct').addEventListener('click', () => { st.ppm = 2; render(); });   // click the % to snap back to 100%
+  // Hold Ctrl (or Cmd) and scroll the wheel / pinch the trackpad to zoom the timeline, anchored on the cursor.
+  scroller.addEventListener('wheel', e => {
+    if (!e.ctrlKey && !e.metaKey) return;                         // plain scroll stays plain scroll
+    e.preventDefault();                                           // and never let the browser page-zoom
+    const before = st.ppm, next = Math.max(.4, Math.min(6, before * Math.exp(-e.deltaY * 0.0018)));
+    if (next === before) return;                                  // already at a zoom limit
+    const sr = scroller.getBoundingClientRect(), cx = e.clientX - sr.left;
+    const laneX = Math.max(0, scroller.scrollLeft + cx - LAB);    // timeline px under the cursor now
+    st.ppm = next; render();
+    scroller.scrollLeft = LAB + laneX * (next / before) - cx;     // keep that moment under the cursor
+  }, { passive: false });
   el('retimeBtn').addEventListener('click', e => { st.retime = !st.retime; e.currentTarget.setAttribute('aria-pressed', st.retime); });
   el('swapBtn').addEventListener('click', () => { if (mv) { say('Finish or discard the move first.'); return; } if (sw) swExit(); else swStart(null); });
 
